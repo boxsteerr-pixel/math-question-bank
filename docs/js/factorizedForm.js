@@ -68,7 +68,17 @@ export function normalizeFactorMultiset(ast,tick=budget()){
   }
   visit(ast);return factors.sort();
 }
-export function checkFullyFactoredForm(input,answer,{fullyFactored=false}={}){
+function hasExtractableIntegerContent(ast,tick){
+  if(ast.op==='negative')return hasExtractableIntegerContent(ast.base,tick);
+  if(ast.op==='*')return hasExtractableIntegerContent(ast.left,tick)||hasExtractableIntegerContent(ast.right,tick);
+  if(ast.op==='/')return hasExtractableIntegerContent(ast.left,tick);
+  if(ast.op==='power')return hasExtractableIntegerContent(ast.base,tick);
+  const p=polynomial(ast,tick);if(constant(p)||p.size<2)return false;
+  let numerator=0n,denominator=1n;
+  for(const [n,d] of p.values()){numerator=gcd(numerator,n);denominator=denominator/gcd(denominator,d)*d;if(denominator.toString(2).length>FACTORIZED_FORM_LIMITS.coefficientBits)fail('coefficient_limit')}
+  return numerator>denominator&&numerator%denominator===0n;
+}
+export function checkFullyFactoredForm(input,answer,{fullyFactored=false,strictContent=false}={}){
   try{
     if(fullyFactored!==true)return {correct:false,manualCheck:true,reason:'uncertified_factor_reference'};
     const student=parseFactorizedForm(input),reference=parseFactorizedForm(answer),tick=budget();
@@ -80,6 +90,7 @@ export function checkFullyFactoredForm(input,answer,{fullyFactored=false}={}){
     const expected=normalizeFactorMultiset(reference,tick);
     if(reference.op==='+'||reference.op==='-'||expected.length<2)return {correct:false,manualCheck:true,reason:'special_or_unreliable_reference_structure'};
     if(student.op==='+'||student.op==='-')return {correct:false,reason:'top_level_sum'};
+    if(strictContent&&hasExtractableIntegerContent(student,tick))return {correct:false,reason:'unfinished_factor_structure'};
     const actual=normalizeFactorMultiset(student,tick);
     return JSON.stringify(actual)===JSON.stringify(expected)?{correct:true}:{correct:false,reason:'unfinished_factor_structure'};
   }catch(error){if(error instanceof FormLimit||error instanceof RangeError||error instanceof SyntaxError)return {correct:false,manualCheck:true,reason:error.message};throw error}

@@ -16,7 +16,7 @@ let updateReason='正在读取家长模式数据。',refreshPwaUpdates;
 function protectUpdate(reason){updateReason=reason;refreshPwaUpdates?.()}
 const attempts=s=>(s.last20Attempts?.length?s.last20Attempts:(s.recentAttempts||[]).map(x=>typeof x==='boolean'?x:x.firstCorrect)).slice(-20),chart=s=>{const a=attempts(s),accuracy=Math.round(s.recentAccuracy||0);return `<div class="chart"><div class="chart-head"><span>最近正确率</span><b>${s.attempts?`${accuracy}%`:'—'}</b></div><div class="accuracy-track"><i style="width:${accuracy}%"></i></div><div class="chart-head small"><span>最近 ${a.length||0} 次首次作答</span><span>绿=正确 · 红=错误</span></div>${a.length?`<div class="attempt-dots">${a.map(v=>`<i class="${v?'correct':'wrong'}"></i>`).join('')}</div>`:'<div class="chart-empty">尚无作答数据</div>'}</div>`};
 const backupText=time=>{if(!time)return '尚未完整备份';const days=Math.floor((Date.now()-new Date(time))/86400000);return `${new Date(time).toLocaleString('zh-CN')}${days>7?` · 已 ${days} 天未备份，建议导出完整备份。`:''}`};
-function download(data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`math-learning-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function download(data,{rescue=false}={}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=`math-learning-${rescue?'unverified-rescue':'backup'}-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 async function render(){protectUpdate('正在读取家长模式数据。');
   const [stats,enabled,safety,bank,recovery,answers,history,tasks,typeMix]=await Promise.all([
     all('knowledgeStats'),enabledPoints(),dataSafetyStatus(),all('questions'),
@@ -89,7 +89,7 @@ async function render(){protectUpdate('正在读取家长模式数据。');
   document.querySelector('#export').onclick=async()=>{
     protectUpdate('正在导出备份。');
     try{download(await exportBackup());await render()}
-    catch(error){alert(`备份导出失败：${error.message}`);protectUpdate('')}
+    catch(error){if(error.rescueBackup){download(error.rescueBackup,{rescue:true});alert(`完整备份未通过校验：${error.message}\n已下载未经验证的原始抢救副本，请妥善保存。`)}else alert(`备份导出失败：${error.message}`);protectUpdate('')}
   };
   document.querySelector('#restore').onclick=()=>fileInput.click();
   fileInput.onchange=async event=>{

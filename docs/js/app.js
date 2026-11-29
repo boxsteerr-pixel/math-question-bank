@@ -1,16 +1,17 @@
-import {importQuestions,get,put,all,openDB,setting,runQuestionBankFixMigration,LEARNING_SESSION_LOCK,dataSafetyStatus} from './db.js';
-import {today,getOrCreateToday,getDailyWorkload,CARRYOVER_START_SETTING,questionsFor,enabledPoints,inspectLearningScope,saveLearningScope} from './questionEngine.js';
+import {importQuestions,get,put,all,openDB,setting,runQuestionBankFixMigration,LEARNING_SESSION_LOCK,dataSafetyStatus,readLearningData,commitPreparedLearningData} from './db.js';
+import {today,getOrCreateToday,getDailyWorkload,summarizeDailyWorkload,CARRYOVER_START_SETTING,questionsFor,enabledPoints,inspectLearningScope,saveLearningScope} from './questionEngine.js';
 import {scoreForFrozenPolicy} from './scoring.js';
 import {isSingleChoice,validateChoice,optionOrder} from './choice.js';
 import {parseRational} from './rationalExpression.js';
 import {freezeAttemptScoringPolicy} from './scoringPolicy.js';
-import {recordWrong,recordReviewCorrect} from './wrongQuestions.js';
+import {recordWrong,recordReviewCorrect,afterWrong,afterReviewCorrect} from './wrongQuestions.js';
 import {ALL_KNOWLEDGE_POINTS,knowledgePointName} from './knowledgePoints.js';
-import {updateKnowledge} from './statistics.js';
+import {updateKnowledge,afterKnowledge} from './statistics.js';
 import {formatMath,normalizeMathInput,displayClass,questionText} from './formatMath.js';
 import {initPwaUpdates,showUpdateSuccess} from './updateManager.js';
 import {initialAttemptPolicy,currentFirstCorrect as firstAttemptState,summarizeFirstAttempts,nextAttemptCount} from './attemptPolicy.js';
 
+globalThis.startupDiagnostics?.mark('应用模块执行');
 const app=document.querySelector('#app');let task,questions,date,workload,activeMathInput=null,lastMathSelection=0,timerId,actionBusy=false;
 globalThis.addEventListener?.('learning-data-stale',()=>{
   if(document.querySelector('#learning-data-stale'))return;
@@ -56,7 +57,7 @@ function inputsFor(q,old){
     const options=task.choiceOptionSnapshots?.[q.id]||q.options,ids=task.choiceOptionOrders?.[q.id]||optionOrder(q,date),selected=old?.currentInputs?.[0]||'';
     return `<div class="choice-list" role="radiogroup" aria-label="选择答案"><input type="hidden" data-answer="0" value="${esc(selected)}">${ids.map((id,index)=>{const option=options.find(item=>item.id===id);return `<button type="button" class="choice-option ${selected===id?'selected':''}" role="radio" aria-checked="${selected===id}" data-choice="${esc(id)}"><span>${String.fromCharCode(65+index)}.</span><span>${formatMath(option.text)}</span></button>`}).join('')}</div>`;
   }
-  const count=['multiple_blank','rational_multiple_blank'].includes(q.answerType)?(Array.isArray(q.answer)?q.answer.length:1):1;return Array.from({length:count},(_,i)=>`<input data-answer="${i}" inputmode="text" autocomplete="off" value="${esc(old?.currentInputs?.[i]||'')}" placeholder="答案${count>1?` ${i+1}`:''}">`).join('')
+  const count=['multiple_blank','rational_multiple_blank'].includes(q.answerType)?(Array.isArray(q.answer)?q.answer.length:1):1;return Array.from({length:count},(_,i)=>`<input data-answer="${i}" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(old?.currentInputs?.[i]||'')}" placeholder="答案${count>1?` ${i+1}`:''}">`).join('')
 }
 function bindChoices(){document.querySelectorAll('[data-choice]').forEach(button=>button.addEventListener('click',()=>{const input=document.querySelector('[data-answer]');input.value=button.dataset.choice;document.querySelectorAll('[data-choice]').forEach(item=>{const selected=item===button;item.classList.toggle('selected',selected);item.setAttribute('aria-checked',String(selected))});markDirty()}))}
 function choiceFeedback(q,r){
@@ -107,6 +108,7 @@ async function home(){
 async function openBatch(batchDate){
   workload=await getDailyWorkload();const batch=workload.batches.find(b=>b.date===batchDate);if(!batch)throw Error('找不到这组任务');
   date=batchDate;task=await get('dailyTasks',date);questions=await questionsFor(task);if(questions.length!==10)throw Error('任务数据不完整');
+  if(task.phase==='submitting'){const existing=await answers();if(questions.some(q=>!isInitialSubmitted(existing.find(r=>r.questionId===q.id)))){alert('检测到旧版未完成的提交，统计可能已部分写入。请先到家长端导出备份并联系协助核查；本次未更改该任务。');return}}
   task.choiceOptionOrders ||= {};task.choiceOptionSnapshots ||= {};let changed=false;for(const q of questions.filter(isSingleChoice)){if(!task.choiceOptionOrders[q.id]){task.choiceOptionOrders[q.id]=optionOrder(q,date);changed=true}if(!task.choiceOptionSnapshots[q.id]&&!isFinalStage()){task.choiceOptionSnapshots[q.id]=q.options.map(option=>({...option}));changed=true}}if(changed)await saveTask();
   if(batch.submitted){await restoreSubmittedCheckin();return batch.corrections?correctionPage():reviewPage()}
   if(!task.startedAt){task.startedAt=Date.now();await saveTask()}
@@ -148,7 +150,32 @@ async function writeCheckin(records){
 }
 async function restoreSubmittedCheckin(){if(!isFinalStage()||await get('checkins',date))return;const records=await answers();if(records.length===questions.length&&records.every(isInitialSubmitted))await writeCheckin(records)}
 function clearlyInvalidInput(question,values){return values.some(value=>{const text=String(value||'').trim();if(!text)return false;if(/[@#$%&?]/.test(text))return true;let depth=0;for(const c of text){if(c==='(')depth++;else if(c===')'&&--depth<0)return true}if(depth!==0)return true;if(question.answerType==='number'&&question.questionType!=='single_choice'&&(/[a-z]/i.test(text)||/^[+-]?\d+\s*\/\s*0+$/.test(text)))return true;return false})}
-async function finalSubmit(){for(const q of questions.filter(isSingleChoice)){const r=await record(q);if(!r?.gaveUp&&(!validateChoice(q)||!q.options.some(option=>option.id===r?.currentInputs?.[0]))){alert('请先为每道选择题选择有效选项。');return}}task.phase='submitting';task.submittedOn=today();task.endedAt=Date.now();await saveTask();const submitted=[];for(const q of questions){let r=await record(q)||newAttempt(q,{currentInputs:[],draftSaved:true,gaveUp:true,startTime:task.startedAt});if(isInitialSubmitted(r)){submitted.push(r);continue}const source=task.items?.find(x=>x.questionId===q.id)?.sourceType;const values=r.currentInputs||[];const unanswered=r.gaveUp||!values.some(Boolean),verdict=unanswered?{unanswered:true}:{...scoreForFrozenPolicy(q,values,r)},invalidInput=Boolean(!unanswered&&(clearlyInvalidInput(q,values)||verdict.manualCheck&&['ambiguous_division','character','syntax','bracket','zero_denominator','divide_by_zero','condition_syntax','not_numeric'].includes(verdict.reason))),policy=initialAttemptPolicy(invalidInput?{unanswered:true}:verdict);r.unanswered=unanswered;r.invalidInput=invalidInput;r.manualReason=verdict.manualCheck&&!invalidInput?verdict.reason||'unresolved':null;r.submittedOn=today();r.submittedAt=Date.now();r.attemptCount=1;r.initialSubmitted=true;r.firstAnswer=values;r.initialOutcome=unanswered?'unanswered':invalidInput?'invalid':verdict.manualCheck?'manual':verdict.correct?'correct':'wrong';r.manualCheck=Boolean(verdict.manualCheck&&!invalidInput);r.firstAttemptCorrect=policy.firstAttemptCorrect;r.resolved=policy.resolved;r.endTime=r.resolved?task.endedAt:null;if(policy.countsForStatistics){if(policy.recordsWrongQuestion){r.firstWrongRecorded=true;await recordWrong(q.id,today())}else if(source==='wrong_review')await recordReviewCorrect(q.id);await updateKnowledge(q,today(),r.firstAttemptCorrect);}await save(q,r);submitted.push(r)}await writeCheckin(submitted);task.phase='review';await saveTask();return reviewPage()}
+async function finalSubmit(){
+  // Capture and score before opening the write transaction. The transaction
+  // rejects the prepared result if any learning row changed in the meantime.
+  const snapshot=await readLearningData(),storedTask=snapshot.dailyTasks.find(t=>t.date===date);
+  if(!storedTask||JSON.stringify(storedTask.questionIds)!==JSON.stringify(questions.map(q=>q.id)))throw Error('任务已发生变化，请返回首页重试。');
+  const existing=new Map(snapshot.answers.filter(r=>r.date===date).map(r=>[r.questionId,r]));
+  // v0.6.0 could write statistics before its answer row. The old submitting
+  // marker is the only reliable warning; do not guess or silently recount.
+  if(storedTask.phase==='submitting'&&questions.some(q=>!isInitialSubmitted(existing.get(q.id)))){const message='检测到旧版未完成的提交，统计可能已部分写入。请先导出备份并联系协助核查；本次未更改学习记录。';alert(message);throw Error(message)}
+  for(const q of questions.filter(isSingleChoice)){const r=existing.get(q.id);if(!r?.gaveUp&&(!validateChoice(q)||!q.options.some(option=>option.id===r?.currentInputs?.[0]))){alert('请先为每道选择题选择有效选项。');return}}
+  const now=Date.now(),day=today(),nextTask={...storedTask,phase:'review',submittedOn:storedTask.submittedOn||day,endedAt:storedTask.endedAt||now};
+  const wrong=new Map(snapshot.wrongQuestions.map(r=>[r.questionId,r])),stats=new Map(snapshot.knowledgeStats.map(r=>[r.questionId,r])),changedWrong=new Map(),changedStats=new Map(),submitted=[];
+  for(const q of questions){let r=structuredClone(existing.get(q.id)||{currentInputs:[],draftSaved:true,gaveUp:true,startTime:nextTask.startedAt,...freezeAttemptScoringPolicy(nextTask,q.id)});
+    if(isInitialSubmitted(r)){submitted.push(r);continue}
+    const source=nextTask.items?.find(x=>x.questionId===q.id)?.sourceType,values=r.currentInputs||[],empty=r.gaveUp||!values.some(Boolean),verdict=empty?{unanswered:true}:scoreForFrozenPolicy(q,values,r),unanswered=Boolean(empty||verdict.unanswered),clearWrong=verdict.blankResults?.some(item=>!item.correct&&!item.manualCheck&&!item.unanswered&&!item.invalidInput),invalidInput=Boolean(!unanswered&&!clearWrong&&(clearlyInvalidInput(q,values)||verdict.invalidInput||verdict.manualCheck&&['ambiguous_division','character','syntax','bracket','zero_denominator','divide_by_zero','condition_syntax','not_numeric','exponent_syntax'].includes(verdict.reason))),policy=initialAttemptPolicy(invalidInput?{unanswered:true}:verdict);
+    Object.assign(r,{key:`${date}:${q.id}`,date,questionId:q.id,unanswered,invalidInput,manualReason:verdict.manualCheck&&!invalidInput?verdict.reason||'unresolved':null,...(verdict.blankResults?{firstBlankResults:verdict.blankResults}:{}),submittedOn:day,submittedAt:now,attemptCount:1,initialSubmitted:true,firstAnswer:[...values],initialOutcome:unanswered?'unanswered':invalidInput?'invalid':verdict.manualCheck?'manual':verdict.correct?'correct':'wrong',manualCheck:Boolean(verdict.manualCheck&&!invalidInput),firstAttemptCorrect:policy.firstAttemptCorrect,resolved:policy.resolved,endTime:policy.resolved?nextTask.endedAt:null});
+    if(policy.countsForStatistics){if(policy.recordsWrongQuestion){r.firstWrongRecorded=true;const next=afterWrong(wrong.get(q.id)||{questionId:q.id},day);wrong.set(q.id,next);changedWrong.set(q.id,next)}else if(source==='wrong_review'){const prior=wrong.get(q.id);if(prior&&!prior.mastered){const next=afterReviewCorrect(prior);wrong.set(q.id,next);changedWrong.set(q.id,next)}}const next=afterKnowledge(q,day,r.firstAttemptCorrect,stats.get(q.knowledgePoint));stats.set(q.knowledgePoint,next);changedStats.set(q.knowledgePoint,next)}
+    submitted.push(r);
+  }
+  const allAnswers=[...snapshot.answers.filter(r=>r.date!==date),...submitted],tasks=snapshot.dailyTasks.map(t=>t.date===date?nextTask:t),start=snapshot.settings.find(s=>s.key===CARRYOVER_START_SETTING)?.value;
+  let checkinDate=date,taskDates=[date],completed=submitted;
+  if(start){const current=summarizeDailyWorkload(day,start,tasks,allAnswers);if(current.needsSubmission)taskDates=[];else{checkinDate=day;taskDates=current.batches.filter(b=>b.task.submittedOn===day||b.date===day&&b.submitted).map(b=>b.date);completed=allAnswers.filter(r=>taskDates.includes(r.date)&&isInitialSubmitted(r))}}
+  const checkins=[];if(taskDates.length){const prior=snapshot.checkins.find(c=>c.date===checkinDate);checkins.push({...prior,date:checkinDate,completedAt:prior?.completedAt||now,firstCorrect:completed.filter(r=>r.firstAttemptCorrect===true).length,wrong:completed.filter(r=>r.firstAttemptCorrect===false).length,manual:completed.filter(r=>r.firstAttemptCorrect===null&&!r.unanswered&&!r.invalidInput&&!r.manualResolved).length,corrected:completed.filter(r=>r.corrected).length,taskDates,totalQuestions:completed.length})}
+  try{await commitPreparedLearningData(snapshot,{dailyTasks:[nextTask],answers:submitted,wrongQuestions:[...changedWrong.values()],knowledgeStats:[...changedStats.values()],checkins})}catch(error){alert(`提交未完成，已保留暂存内容：${error.message}。请返回首页后重试。`);throw error}
+  task=nextTask;return reviewPage();
+}
 
 async function reviewPage(){setScreen('review');const rs=await answers(),byId=new Map(rs.map(r=>[r.questionId,r])),wrong=rs.filter(needsCorrection).length;shell(`<section class="card result"><p class="eyebrow">统一答案与订正</p><h1 class="title">本组已完成 10 / 10 题</h1><p class="subtle">任务来源：${date}。以下保留首次作答、标准答案与订正状态，方便复盘。</p><div class="answer-list">${questions.map((q,i)=>{const r=byId.get(q.id),firstState=currentFirstCorrect(q,r),pending=firstState===null,correct=firstState===true,rechecked=r?.firstAttemptCorrect===undefined&&correct,status=r?.unanswered?'首次未作答':r?.invalidInput?'输入格式有误':r?.manualResolved?'首次待确认，重新输入已通过':pending?'系统暂时无法可靠判断该题':correct?(rechecked?'首次作答：正确（按现行格式规则重新识别）':'首次作答：正确'):r?.corrected?'首次作答：不正确，已订正':'首次作答：不正确',note=r?.unanswered||r?.invalidInput||r?.manualResolved?'未计入首次正确率。':pending?'请重新输入或由家长确认。':correct?'':r?.corrected?'已完成订正':'需要订正',firstAnswer=displayAnswer(q,r?.firstAnswer);return `<article class="answer-key"><b>第 ${i+1} 题</b><div class="question small ${displayClass(questionText(q))}">${formatMath(questionText(q))}</div><div>${status}</div><div class="${correct||pending?'student-answer':'student-answer wrong-answer'}">你的首次答案：${formatMath(firstAnswer)}</div>${isSingleChoice(q)?choiceFeedback(q,r):`<div class="standard-answer">标准答案：${formatMath(qAnswer(q))}</div>${q.explanation?`<p>解析：${formatMath(q.explanation)}</p>`:''}`}${note?`<div class="small">${note}</div>`:''}</article>`}).join('')}</div><div class="actions">${rs.some(r=>r.manualCheck&&r.firstAttemptCorrect===null)?'<button class="secondary" id="pending-later">暂留待确认并查看完成页</button>':''}<button id="correct">${wrong?`开始订正（${wrong}题）`:'返回完成页'}</button><button class="secondary" id="back">返回任务汇总 / 继续下一组</button></div></section>`);document.querySelector('#correct').onclick=()=>once(async()=>{if(!wrong)return resultPage();task.phase='correction';await saveTask();return correctionPage()});document.querySelector('#back').onclick=home;document.querySelector('#pending-later')?.addEventListener('click',()=>once(async()=>{if(!rs.some(r=>r.firstAttemptCorrect===false&&!r.resolved)){task.phase='complete';await saveTask()}return resultPage()}));}
 async function correctionPage(){setScreen('correction');const rs=await answers(),r=rs.find(needsCorrection);if(!r)return finalize();const q=questions.find(x=>x.id===r.questionId),showAnswer=Boolean(r.feedback?.showAnswer),feedback=r.feedback?.kind==='correction'?`<div class="feedback bad">${esc(r.feedback.text)}</div>`:'',inputRecord={...r,currentInputs:r.correctionInputs||[]};let subtitle='请重新计算后提交；首次订正不会显示标准答案。',manualUI='';if(r.manualCheck&&r.firstAttemptCorrect===null){subtitle='系统暂时无法可靠判断这个答案，请检查输入格式后重新提交。';manualUI=`<div class="actions" style="margin-top:1rem;padding-top:1rem;border-top:1px dashed #ccc;"><p class="small" style="width:100%">系统无法判分，也可由家长协助判定：</p><button class="secondary" id="parent-correct">判为正确</button><button class="secondary" id="parent-wrong">判为错误</button></div>`;}shell(`<section class="card question-card"><div class="topline"><span>订正 ${rs.filter(needsCorrection).length} 题</span><span class="tag">${esc(knowledgePointName(q.knowledgePoint))}</span></div><div class="question ${displayClass(questionText(q))}">${formatMath(questionText(q))}</div><p class="subtle">${subtitle}</p>${showAnswer?`<div class="answer-key">标准答案：${formatMath(qAnswer(q))}</div>`:''}<div class="answer-area">${inputsFor(q,inputRecord)}</div>${inputTools(q)}${feedback}<div class="actions"><button id="submit">${r.manualCheck&&r.firstAttemptCorrect===null?'重新输入':'提交订正'}</button><button class="secondary" id="back">返回统一答案</button><button class="secondary" id="correction-home">暂存订正并返回首页</button></div>${manualUI}</section>`);bindTools();bindChoices();document.querySelector('#submit').onclick=()=>prepareCorrectionSubmit(q,r);document.querySelector('#back').onclick=()=>leaveCorrection(q,r,reviewPage);document.querySelector('#correction-home')?.addEventListener('click',()=>leaveCorrection(q,r,home));if(r.manualCheck&&r.firstAttemptCorrect===null){document.querySelector('#parent-correct').onclick=()=>once(async()=>{r.manualDecision={correct:true,at:Date.now(),firstAnswer:[...(r.firstAnswer||[])]};r.initialOutcome||='manual';r.manualCheck=false;r.firstAttemptCorrect=true;r.resolved=true;r.endTime=Date.now();r.feedback=null;const source=task.items?.find(x=>x.questionId===q.id)?.sourceType;if(source==='wrong_review')await recordReviewCorrect(q.id);await updateKnowledge(q,today(),true);await save(q,r);return correctionPage();});document.querySelector('#parent-wrong').onclick=()=>once(async()=>{r.manualDecision={correct:false,at:Date.now(),firstAnswer:[...(r.firstAnswer||[])]};r.initialOutcome||='manual';r.manualCheck=false;r.firstAttemptCorrect=false;r.resolved=false;r.firstWrongRecorded=true;r.feedback=null;await recordWrong(q.id,today());await updateKnowledge(q,today(),false);await save(q,r);return correctionPage();});}}
@@ -195,10 +222,14 @@ function showStartupError(error){
 async function startPracticeApp(){
   try{
     await openDB();
+    globalThis.startupDiagnostics?.mark('数据库打开');
     const imported=await importQuestions({deferFixedQuestionSync:true});
+    globalThis.startupDiagnostics?.mark('题库同步完成');
     await runQuestionBankFixMigration(imported.incoming||[]);
+    globalThis.startupDiagnostics?.mark('题库迁移完成');
     date=today();
     workload=await getDailyWorkload();
+    globalThis.startupDiagnostics?.mark('每日任务初始化');
     if(!workload.anomalies.some(item=>item.date===date)){
       task=await getOrCreateToday();
       questions=await questionsFor(task);
@@ -206,19 +237,23 @@ async function startPracticeApp(){
       await restoreSubmittedCheckin();
     }
     await home();
+    globalThis.startupDiagnostics?.complete();
     const safety=await dataSafetyStatus();if(safety.migration?.ok!==false)await showUpdateSuccess();
     initDailyRollover();
-  }catch(error){showStartupError(error);console.error(error)}
+  }catch(error){showStartupError(error);globalThis.startupDiagnostics?.fail('启动初始化失败');console.error(error)}
   refreshPwaUpdates=initPwaUpdates({getBlockReason:updateBlockReason});
 }
 async function boot(){
+  try{
   const locks=globalThis.navigator?.locks;
-  if(!locks)return startPracticeApp();
+  if(!locks){globalThis.startupDiagnostics?.mark('学习锁不可用');return await startPracticeApp()}
   await locks.request(LEARNING_SESSION_LOCK,{mode:'shared'},async()=>{
+    globalThis.startupDiagnostics?.mark('学习锁已获得');
     const active=new Promise(resolve=>globalThis.addEventListener('pagehide',resolve,{once:true}));
     globalThis.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
     await startPracticeApp();
     await active;
   });
+  }catch(error){globalThis.startupDiagnostics?.fail('启动请求失败');console.error(error)}
 }
 boot();

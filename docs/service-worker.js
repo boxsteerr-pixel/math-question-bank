@@ -11,7 +11,7 @@ const assets = [
   './js/factorizedForm.js', './js/rationalExpression.js', './js/scoringPolicy.js', './js/attemptPolicy.js',
   './js/knowledgePoints.js', './js/statistics.js', './js/wrongQuestions.js', './js/coverage.js',
   './js/parentDashboard.js', './js/backup.js', './js/formatMath.js', './js/choice.js', './js/updateManager.js',
-  './data/questions.json', './icons/app-icon.svg'
+  './data/questions.json', './icons/app-icon.svg', './icons/apple-touch-icon.png'
 ].map(path => new URL(path, scope).href);
 const assetSet = new Set(assets);
 const clientPin = id => new URL('./.pwa-client/' + id, scope).href;

@@ -124,8 +124,12 @@ function backupFile(stores,createdAt=new Date().toISOString()){
 
 export async function exportBackup(){
   const createdAt=new Date().toISOString();
+  const file=backupFile(await readLearningData(),createdAt);
+  try{validateBackup(file)}catch(cause){const error=Error(`数据一致性校验未通过：${cause.message}。已保留原始数据，可导出抢救副本。`,{cause});error.rescueBackup=file;throw error}
+  file.stores.settings=file.stores.settings.filter(item=>item.key!=='lastFullBackupAt');
+  file.stores.settings.push({key:'lastFullBackupAt',value:createdAt});
   await saveSetting('lastFullBackupAt',createdAt);
-  return backupFile(await readLearningData(),createdAt);
+  return file;
 }
 
 export function validateBackup(data){

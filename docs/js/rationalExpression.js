@@ -240,7 +240,7 @@ function simplest(value, input, budget) {
   return scalar(a);
 }
 
-export function scoreRational(question, input) {
+export function scoreRational(question, input, {strictForm=false}={}) {
   try {
     if (question.answerConstraint != null && question.answerConstraint !== 'simplest_fraction') {
       return {correct:false, manualCheck:true, reason:'unsupported_answer_constraint'};
@@ -252,6 +252,7 @@ export function scoreRational(question, input) {
     if (!sameRational(student, expected, budget)) return {correct: false, reason: 'not_equivalent'};
     if (!domainSafe(original, student, budget)) return {correct: false, manualCheck: true, reason: 'domain_unproved'};
     if (question.answerConstraint === 'simplest_fraction') {
+      if(strictForm){let s=normalizeMathInput(input).replace(/\s/g,'');while(s[0]==='('&&s.at(-1)===')'){let level=0,wrap=true;for(let i=0;i<s.length-1;i++){if(s[i]==='(')level++;else if(s[i]===')'&&--level===0){wrap=false;break}}if(!wrap)break;s=s.slice(1,-1)}let depth=0,topSum=false;for(let i=0;i<s.length;i++){if(s[i]==='(')depth++;else if(s[i]===')')depth--;else if(depth===0&&i>0&&'+-'.includes(s[i])&&!'^*/'.includes(s[i-1]))topSum=true}if(topSum&&s.includes('/'))return {correct:false,reason:'not_simplest'}}
       const simple = simplest(student, input, budget);
       if (simple === null) return {correct: false, manualCheck: true, reason: 'simplest_unproved'};
       if (!simple) return {correct: false, reason: 'not_simplest'};

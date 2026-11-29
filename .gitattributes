@@ -1,2 +1,4 @@
 data/questions.json -text
 docs/** -text
+tests/fixtures/formal-368-v054.json -text
+tests/fixtures/v052/** -text

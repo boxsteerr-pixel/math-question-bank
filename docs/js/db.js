@@ -87,8 +87,23 @@ async function tx(store,mode,fn){
 export const get=(store,key)=>tx(store,'readonly',objectStore=>objectStore.get(key));export const put=(store,item)=>tx(store,'readwrite',objectStore=>objectStore.put(item));export const all=store=>tx(store,'readonly',objectStore=>objectStore.getAll());export const setMany=(store,items)=>tx(store,'readwrite',objectStore=>{items.forEach(item=>objectStore.put(item))});
 export const setting=async(key,fallback)=>((await get('settings',key))?.value??fallback);export const saveSetting=(key,value)=>put('settings',{key,value});
 export const questionSignature=question=>JSON.stringify({question:question.question,answer:question.answer,answerType:question.answerType});
-export function mergeQuestionRecord(existing,incoming,warn=console.warn){if(!existing)return {record:incoming,changed:true};if(questionSignature(existing)!==questionSignature(incoming)){if(FIXED_QUESTION_IDS.has(incoming.id))return {record:incoming,changed:true,forced:true};warn(`题库保护：${incoming.id} 的核心题面或答案发生变化，已保留设备中的旧题记录。新题请使用新的 question.id。`);return {record:existing,changed:false,warning:true}}return {record:{...existing,...incoming},changed:true}}
-export async function importQuestions({deferFixedQuestionSync=false}={}){const response=await fetch('./data/questions.json');if(!response.ok)throw Error('无法读取正式题库');const incoming=await response.json();if(!Array.isArray(incoming)||!incoming.length)throw Error('正式题库为空或格式错误');if(new Set(incoming.map(question=>question.id)).size!==incoming.length)throw Error('正式题库存在重复 question.id');const defer=deferFixedQuestionSync&&(await setting('questionBankFixVersion',0))<QUESTION_BANK_FIX_VERSION;for(const question of incoming){if(!question?.id)throw Error('正式题库存在缺少 question.id 的题目');const existing=await get('questions',question.id);if(defer&&FIXED_QUESTION_IDS.has(question.id)&&existing&&questionSignature(existing)!==questionSignature(question))continue;const merged=mergeQuestionRecord(existing,question);if(merged.changed)await put('questions',merged.record)}await saveSetting('questionBankVersion',config.questionBankVersion);return defer?{questions:await all('questions'),incoming}:all('questions')}
+export function mergeQuestionRecord(existing,incoming,warn=console.warn){if(!existing)return {record:incoming,changed:true};if(questionSignature(existing)!==questionSignature(incoming)){if(FIXED_QUESTION_IDS.has(incoming.id))return {record:incoming,changed:true,forced:true};warn(`题库保护：${incoming.id} 的核心题面或答案发生变化，已保留设备中的旧题记录。新题请使用新的 question.id。`);return {record:existing,changed:false,warning:true}}const record={...existing,...incoming};return {record,changed:!equalBackupValue(record,existing)}}
+export async function importQuestions({deferFixedQuestionSync=false}={}){
+  const response=await fetch('./data/questions.json');if(!response.ok)throw Error('无法读取正式题库');
+  const incoming=await response.json();if(!Array.isArray(incoming)||!incoming.length)throw Error('正式题库为空或格式错误');
+  globalThis.startupDiagnostics?.mark('题库读取完成');
+  if(incoming.some(q=>!q?.id))throw Error('正式题库存在缺少 question.id 的题目');
+  if(new Set(incoming.map(q=>q.id)).size!==incoming.length)throw Error('正式题库存在重复 question.id');
+  const db=await openDB();let defer=false;
+  await new Promise((resolve,reject)=>{
+    const transaction=db.transaction(['questions','settings'],'readwrite'),questions=transaction.objectStore('questions'),settings=transaction.objectStore('settings');
+    let failure;transaction.oncomplete=resolve;transaction.onabort=()=>reject(failure||transaction.error||Error('题库同步事务中止'));
+    const rows=questions.getAll(),fix=settings.get('questionBankFixVersion'),version=settings.get('questionBankVersion');let remaining=3;
+    const ready=()=>{if(--remaining)return;try{defer=deferFixedQuestionSync&&(fix.result?.value??0)<QUESTION_BANK_FIX_VERSION;const existing=new Map(rows.result.map(q=>[q.id,q]));for(const question of incoming){const previous=existing.get(question.id);if(defer&&FIXED_QUESTION_IDS.has(question.id)&&previous&&questionSignature(previous)!==questionSignature(question))continue;const merged=mergeQuestionRecord(previous,question);if(merged.changed)questions.put(merged.record)}if(version.result?.value!==config.questionBankVersion)settings.put({key:'questionBankVersion',value:config.questionBankVersion})}catch(error){failure=error;transaction.abort()}};
+    rows.onsuccess=fix.onsuccess=version.onsuccess=ready;
+  });
+  const questions=await all('questions');return defer?{questions,incoming}:questions;
+}
 const FIX_STORES=['questions','answers','wrongQuestions','knowledgeStats','dailyTasks','checkins','settings'];
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export async function runQuestionBankFixMigration(incomingQuestions=[]){const done=await setting('questionBankFixVersion',0);if(done>=QUESTION_BANK_FIX_VERSION)return {alreadyComplete:true,log:await setting('questionBankFixLog',null)};const snapshot=Object.fromEntries(await Promise.all(FIX_STORES.filter(store=>store!=='settings').map(async store=>[store,await all(store)]))),backup={backupVersion:1,createdAt:new Date().toISOString(),appVersion:config.appVersion||'dev',reason:`questionBankFixVersion:${QUESTION_BANK_FIX_VERSION}`,stores:structuredClone(snapshot)},incoming=new Map(incomingQuestions.map(question=>[question.id,question])),working=structuredClone(snapshot);working.questions=working.questions.map(question=>FIXED_QUESTION_IDS.has(question.id)&&incoming.has(question.id)?incoming.get(question.id):question);const result=applyQuestionBankFix(working),db=await openDB();await new Promise((resolve,reject)=>{const transaction=db.transaction(FIX_STORES,'readwrite');for(const store of FIX_STORES.filter(name=>name!=='settings')){const oldRows=new Map(snapshot[store].map(row=>[row[KEY_PATHS[store]],row])),newRows=new Map(result.snapshot[store].map(row=>[row[KEY_PATHS[store]],row])),objectStore=transaction.objectStore(store);for(const [key,row] of newRows)if(!same(oldRows.get(key),row))objectStore.put(row);for(const key of oldRows.keys())if(!newRows.has(key))objectStore.delete(key)}transaction.objectStore('settings').put({key:'questionBankFixBackupV2',value:backup});transaction.objectStore('settings').put({key:'questionBankFixLog',value:result.log});transaction.objectStore('settings').put({key:'questionBankFixVersion',value:QUESTION_BANK_FIX_VERSION});transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error||Error('题库修复迁移失败'));transaction.onabort=()=>reject(transaction.error||Error('题库修复迁移中止'))});return {alreadyComplete:false,log:result.log}}
@@ -135,6 +150,21 @@ export async function readLearningData(){
     transaction.oncomplete=()=>resolve(stores);
     transaction.onabort=()=>reject(transaction.error||Error('读取学习数据中止'));
     readLearningStores(transaction,result=>{stores=result});
+  });
+}
+
+// Compare the complete prepared snapshot before committing; IndexedDB serializes
+// overlapping write transactions, and the existing generation fence also runs.
+export async function commitPreparedLearningData(expected,changes){
+  const db=await openDB();
+  return new Promise((resolve,reject)=>{
+    const transaction=db.transaction(LEARNING_STORES,'readwrite');let failure;
+    transaction.oncomplete=resolve;
+    transaction.onabort=()=>reject(failure||transaction.error||Error('学习数据事务中止'));
+    readLearningStores(transaction,actual=>{try{
+      verifyLearningRows(expected,actual,'学习数据在提交准备期间发生变化，请重试');
+      for(const [name,items] of Object.entries(changes)){if(!LEARNING_STORES.includes(name))throw Error('无效学习数据表');for(const item of items)transaction.objectStore(name).put(item)}
+    }catch(error){failure=error;transaction.abort()}});
   });
 }
 

@@ -6,14 +6,17 @@ export async function showUpdateSuccess(){
   try{
     const version=globalThis.MATH_PWA_VERSION?.appVersion,key='grade7-math-update-notice-'+version;
     if(!version||localStorage.getItem(key)||!navigator.serviceWorker?.controller||document.querySelector('#app-update-success'))return;
-    const cachesPresent=await caches.keys();
-    if(!cachesPresent.includes('grade7-math-v37')||!cachesPresent.includes(globalThis.MATH_PWA_VERSION.cacheVersion))return;
-    const prior=await caches.open('grade7-math-v37');
-    if(!await prior.match(new URL('./index.html',location.href).href))return;
+    const cachesPresent=await caches.keys(),current=globalThis.MATH_PWA_VERSION.cacheVersion;
+    if(!cachesPresent.includes(current))return;
+    const currentCache=await caches.open(current);
+    for(const path of ['./index.html','./js/app.js','./data/questions.json'])if(!await currentCache.match(new URL(path,location.href).href))return;
+    let previous=false;
+    for(const name of cachesPresent.filter(name=>/^grade7-math-v\d+$/.test(name)&&name!==current)){const prior=await caches.open(name);if(await prior.match(new URL('./index.html',location.href).href)){previous=true;break}}
+    if(!previous)return;
     const release=await askWorker(navigator.serviceWorker.controller,'GET_RELEASE');
     if(release?.appVersion!==version)return;
     const section=document.createElement('section');section.id='app-update-success';section.className='update-banner';section.setAttribute('role','status');
-    section.innerHTML=`<span>更新成功 · 当前版本 v${version}。学习数据读取正常。新增题库覆盖统计与未刷题目查询，优化每日练习和更新反馈。</span><button type="button">知道了</button>`;
+    section.innerHTML=`<span>更新成功 · 当前版本 v${version}。学习数据读取正常。本次更新改进判题安全、提交保护与备份检查。</span><button type="button">知道了</button>`;
     section.querySelector('button').onclick=()=>{localStorage.setItem(key,'dismissed');section.remove()};document.body.append(section);
   }catch(error){console.warn('更新提示暂不可用',error)}
 }
