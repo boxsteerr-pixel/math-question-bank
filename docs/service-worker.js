@@ -1,17 +1,41 @@
-importScripts('./js/version.js');
+importScripts('./releases/v54/js/version.js');
 
 const config = self.MATH_PWA_VERSION;
 const CACHE = config.cacheVersion;
 const CACHE_PREFIX = 'grade7-math-v';
 const scope = self.registration.scope;
 const assets = [
-  './', './index.html', './parent.html', './question-preview.html', './manifest.json',
-  './css/style.css', './js/version.js', './js/app.js', './js/questionPreview.js',
-  './js/db.js', './js/questionBankFix.js', './js/questionEngine.js', './js/scoring.js',
-  './js/factorizedForm.js', './js/rationalExpression.js', './js/scoringPolicy.js', './js/attemptPolicy.js',
-  './js/knowledgePoints.js', './js/statistics.js', './js/wrongQuestions.js', './js/coverage.js',
-  './js/parentDashboard.js', './js/backup.js', './js/formatMath.js', './js/choice.js', './js/updateManager.js',
-  './data/questions.json', './icons/app-icon.svg', './icons/apple-touch-icon.png'
+  "./",
+  "./index.html",
+  "./parent.html",
+  "./question-preview.html",
+  "./manifest.json",
+  "./releases/v54/css/style.css",
+  "./releases/v54/js/app.js",
+  "./releases/v54/js/attemptPolicy.js",
+  "./releases/v54/js/backup.js",
+  "./releases/v54/js/choice.js",
+  "./releases/v54/js/choiceShuffleReview.js",
+  "./releases/v54/js/coverage.js",
+  "./releases/v54/js/db.js",
+  "./releases/v54/js/factorizedForm.js",
+  "./releases/v54/js/formatMath.js",
+  "./releases/v54/js/knowledgePoints.js",
+  "./releases/v54/js/learningLoop.js",
+  "./releases/v54/js/parentDashboard.js",
+  "./releases/v54/js/questionBankFix.js",
+  "./releases/v54/js/questionEngine.js",
+  "./releases/v54/js/questionPreview.js",
+  "./releases/v54/js/rationalExpression.js",
+  "./releases/v54/js/scoring.js",
+  "./releases/v54/js/scoringPolicy.js",
+  "./releases/v54/js/statistics.js",
+  "./releases/v54/js/updateManager.js",
+  "./releases/v54/js/version.js",
+  "./releases/v54/js/wrongQuestions.js",
+  "./releases/v54/data/questions.json",
+  "./releases/v54/icons/app-icon.svg",
+  "./releases/v54/icons/apple-touch-icon.png"
 ].map(path => new URL(path, scope).href);
 const assetSet = new Set(assets);
 const clientPin = id => new URL('./.pwa-client/' + id, scope).href;
@@ -52,8 +76,8 @@ self.addEventListener('install', event => {
       }
       const body = await response.blob();
       if (html) {
-        const script = requested.pathname.endsWith('/parent.html') ? './js/parentDashboard.js'
-          : requested.pathname.endsWith('/question-preview.html') ? './js/questionPreview.js' : './js/app.js';
+        const script = requested.pathname.endsWith('/parent.html') ? './releases/v54/js/parentDashboard.js'
+          : requested.pathname.endsWith('/question-preview.html') ? './releases/v54/js/questionPreview.js' : './releases/v54/js/app.js';
         if (!(await body.text()).includes(script)) throw Error('页面内容不匹配：' + requested.pathname);
       }
       // Reconstruct followed HTML responses so navigation can use redirect:manual.
@@ -93,7 +117,7 @@ self.addEventListener('message', event => {
   const port = event.ports[0];
   if (!port || source?.type !== 'window' || !source.url.startsWith(scope)) return;
   if (event.data?.type === 'GET_RELEASE') {
-    port.postMessage({ appVersion: config.appVersion });
+    port.postMessage({ appVersion: config.appVersion, cacheVersion: CACHE });
   }
   // The v34 page sends SKIP_WAITING and unconditionally reloads on takeover.
   // It must remain controlled by v34 until the browser has released all its clients.
@@ -134,6 +158,8 @@ self.addEventListener('fetch', event => {
   url.search = '';
   const path = url.href.startsWith(scope) ? url.href.slice(scope.length) : '';
   const staticDirectory = /^(?:js|css|data|icons)\//.test(path);
+  const versioned=path.match(/^releases\/(v\d+)\//);
+  if(versioned){event.respondWith((async()=>{const cache=await caches.open(CACHE_PREFIX+versioned[1].slice(1));return await cache.match(url.href)??new Response('',{status:503})})());return}
   if (assetSet.has(url.href) || staticDirectory) {
     event.respondWith(serveStatic(event, url.href));
   }
