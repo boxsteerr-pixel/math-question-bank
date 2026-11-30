@@ -1,4 +1,4 @@
-importScripts('./releases/v54/js/version.js');
+importScripts('./releases/v57/js/version.js');
 
 const config = self.MATH_PWA_VERSION;
 const CACHE = config.cacheVersion;
@@ -10,32 +10,35 @@ const assets = [
   "./parent.html",
   "./question-preview.html",
   "./manifest.json",
-  "./releases/v54/css/style.css",
-  "./releases/v54/js/app.js",
-  "./releases/v54/js/attemptPolicy.js",
-  "./releases/v54/js/backup.js",
-  "./releases/v54/js/choice.js",
-  "./releases/v54/js/choiceShuffleReview.js",
-  "./releases/v54/js/coverage.js",
-  "./releases/v54/js/db.js",
-  "./releases/v54/js/factorizedForm.js",
-  "./releases/v54/js/formatMath.js",
-  "./releases/v54/js/knowledgePoints.js",
-  "./releases/v54/js/learningLoop.js",
-  "./releases/v54/js/parentDashboard.js",
-  "./releases/v54/js/questionBankFix.js",
-  "./releases/v54/js/questionEngine.js",
-  "./releases/v54/js/questionPreview.js",
-  "./releases/v54/js/rationalExpression.js",
-  "./releases/v54/js/scoring.js",
-  "./releases/v54/js/scoringPolicy.js",
-  "./releases/v54/js/statistics.js",
-  "./releases/v54/js/updateManager.js",
-  "./releases/v54/js/version.js",
-  "./releases/v54/js/wrongQuestions.js",
-  "./releases/v54/data/questions.json",
-  "./releases/v54/icons/app-icon.svg",
-  "./releases/v54/icons/apple-touch-icon.png"
+  "./releases/v57/css/style.css",
+  "./releases/v57/js/app.js",
+  "./releases/v57/js/attemptPolicy.js",
+  "./releases/v57/js/backup.js",
+  "./releases/v57/js/choice.js",
+  "./releases/v57/js/choiceShuffleReview.js",
+  "./releases/v57/js/coverage.js",
+  "./releases/v57/js/db.js",
+  "./releases/v57/js/factorizedForm.js",
+  "./releases/v57/js/formatMath.js",
+  "./releases/v57/js/knowledgePoints.js",
+  "./releases/v57/js/learningLoop.js",
+  "./releases/v57/js/parentDashboard.js",
+  "./releases/v57/js/questionBankFix.js",
+  "./releases/v57/js/questionEngine.js",
+  "./releases/v57/js/questionPreview.js",
+  "./releases/v57/js/rationalExpression.js",
+  "./releases/v57/js/scoring.js",
+  "./releases/v57/js/scoringPolicy.js",
+  "./releases/v57/js/statistics.js",
+  "./releases/v57/js/updateManager.js",
+  "./releases/v57/js/version.js",
+  "./releases/v57/js/wrongQuestions.js",
+  "./releases/v57/data/questions.json",
+  "./releases/v57/data/explanations.json",
+  "./releases/v57/data/original-explanations.json",
+  "./releases/v57/js/explanations.js",
+  "./releases/v57/icons/app-icon.svg",
+  "./releases/v57/icons/apple-touch-icon.png"
 ].map(path => new URL(path, scope).href);
 const assetSet = new Set(assets);
 const clientPin = id => new URL('./.pwa-client/' + id, scope).href;
@@ -76,8 +79,8 @@ self.addEventListener('install', event => {
       }
       const body = await response.blob();
       if (html) {
-        const script = requested.pathname.endsWith('/parent.html') ? './releases/v54/js/parentDashboard.js'
-          : requested.pathname.endsWith('/question-preview.html') ? './releases/v54/js/questionPreview.js' : './releases/v54/js/app.js';
+        const script = requested.pathname.endsWith('/parent.html') ? './releases/v57/js/parentDashboard.js'
+          : requested.pathname.endsWith('/question-preview.html') ? './releases/v57/js/questionPreview.js' : './releases/v57/js/app.js';
         if (!(await body.text()).includes(script)) throw Error('页面内容不匹配：' + requested.pathname);
       }
       // Reconstruct followed HTML responses so navigation can use redirect:manual.
