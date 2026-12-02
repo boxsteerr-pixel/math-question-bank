@@ -6,7 +6,10 @@ const messageTimeout = 5000;
 export async function showUpdateSuccess(){
   try{
     const version=globalThis.MATH_PWA_VERSION?.appVersion,key='grade7-math-update-notice-'+version;
-    if(!version||localStorage.getItem(key)||!navigator.serviceWorker?.controller||document.querySelector('#app-update-success'))return;
+    const controller=navigator.serviceWorker?.controller;
+    if(!version||localStorage.getItem(key)||!controller||document.querySelector('#app-update-success'))return;
+    const registration=await navigator.serviceWorker.getRegistration();
+    if(registration?.active!==controller||globalThis.__releaseGuard?.valid===false)return;
     const cachesPresent=await caches.keys(),current=globalThis.MATH_PWA_VERSION.cacheVersion;
     if(!cachesPresent.includes(current))return;
     const currentCache=await caches.open(current);
@@ -16,8 +19,9 @@ export async function showUpdateSuccess(){
     const marker=new URL('./.pwa-update/pending',location.href).href;
     if(!await currentCache.match(marker))return;
     await readLearningData();
-    const release=await askWorker(navigator.serviceWorker.controller,'GET_RELEASE');
+    const release=await askWorker(controller,'GET_RELEASE');
     if(release?.appVersion!==version||release?.cacheVersion!==current)return;
+    if(navigator.serviceWorker.controller!==controller||registration.active!==controller||globalThis.__releaseGuard?.valid===false)return;
     const section=document.createElement('section');section.id='app-update-success';section.className='update-banner';section.setAttribute('role','status');
     section.innerHTML=`<span>更新成功 · 当前版本 v${version}。学习数据读取正常。新版资源与学习数据已就绪。</span><button type="button">知道了</button>`;
     section.querySelector('button').onclick=()=>{localStorage.setItem(key,'dismissed');section.remove()};document.body.prepend(section);
@@ -60,6 +64,7 @@ export function initPwaUpdates({ getBlockReason = () => '' } = {}) {
   let checking = Boolean(firstController);
   let preparing = false;
   let progress;
+  let reconciliation=0;
 
   function refresh() {
     const update = pendingReload || candidate;
@@ -166,11 +171,7 @@ export function initPwaUpdates({ getBlockReason = () => '' } = {}) {
   }
 
   function showWaiting() {
-    const worker = workers.controller && registration?.waiting;
-    if (candidate?.worker === worker || (!candidate && !worker)) return;
-    candidate = worker ? { worker } : undefined;
-    refresh();
-    if (candidate) showVersion(candidate);
+    restoreProgress();
   }
 
   function watchInstalling() {
@@ -179,15 +180,21 @@ export function initPwaUpdates({ getBlockReason = () => '' } = {}) {
     worker?.addEventListener('statechange',()=>{
       preparing=Boolean(firstController && !['installed','activated','redundant'].includes(worker.state));
       if(worker.state==='redundant'&&!registration.waiting)if(!notice.startsWith('更新失败：'))notice=retryMessage;
-      refresh();showWaiting();
+      refresh();showWaiting();restoreProgress();
     });
     refresh();
     showWaiting();
   }
 
-  workers.addEventListener('message', event=>{const p=event.data;if(p?.type!=='PWA_UPDATE_PROGRESS'||!/^grade7-math-v\d+$/.test(p.cacheVersion||''))return;progress=p;if(p.phase==='failed'){notice='更新失败：'+String(p.reason||'资源不可用');preparing=false}else if(p.phase==='waiting'){notice='资源已校验，请保存练习并关闭旧页面后重新打开';preparing=false}else preparing=true;refresh()});
+  workers.addEventListener('message', event=>{
+    const p=event.data;
+    if(p?.type!=='PWA_UPDATE_PROGRESS'||!/^grade7-math-v\d+$/.test(p.cacheVersion||''))return;
+    if(event.source!==registration?.installing&&event.source!==registration?.waiting)return;
+    restoreProgress();
+  });
 
   workers.addEventListener('controllerchange', () => {
+    reconciliation++;
     const worker = workers.controller;
     if (!worker || !firstController || worker === firstController) return;
     pendingReload = { worker, version: candidate?.worker === worker ? candidate.version : '' };
@@ -200,12 +207,32 @@ export function initPwaUpdates({ getBlockReason = () => '' } = {}) {
   });
 
   async function restoreProgress() {
+    const request=++reconciliation;
     try {
-      const current=Number((globalThis.MATH_PWA_VERSION?.cacheVersion||'').match(/-v(\d+)$/)?.[1]||0);
+      const controller=workers.controller, active=registration?.active, installing=registration?.installing, waiting=registration?.waiting;
+      const config=globalThis.MATH_PWA_VERSION;
+      if(!registration||!controller||active!==controller||globalThis.__releaseGuard?.valid===false)return;
+      const release=await askWorker(controller,'GET_RELEASE');
+      if(release?.cacheVersion!==config?.cacheVersion||release?.appVersion!==config?.appVersion)return;
+      let nextWorker=waiting||installing, nextRelease=null;
+      if(nextWorker){try{nextRelease=await askWorker(nextWorker,'GET_RELEASE')}catch{}}
+      const current=Number((config?.cacheVersion||'').match(/-v(\d+)$/)?.[1]||0);
       const candidates=(await caches.keys()).map(name=>({name,version:Number(name.match(/^grade7-math-v(\d+)-staging$/)?.[1]||0)})).filter(item=>item.version>current).sort((a,b)=>b.version-a.version);
-      if(!candidates.length)return;
-      const response=await (await caches.open(candidates[0].name)).match(new URL('./.pwa-update/progress',location.href));
-      if(response){const saved=await response.json();if(saved.phase==='failed'){notice='更新失败：'+String(saved.reason||'资源不可用')}else if(saved.phase==='waiting'){notice='资源已校验，请保存练习并关闭旧页面后重新打开'}else if(registration?.installing){progress=saved;preparing=true}refresh()}
+      const expected=nextRelease?.cacheVersion;
+      const selected=nextWorker?candidates.find(item=>item.name===expected+'-staging'):candidates[0];
+      const response=selected?await (await caches.open(selected.name)).match(new URL('./.pwa-update/progress',location.href)):null;
+      const saved=response?await response.json():null;
+      if(request!==reconciliation||workers.controller!==controller||registration.active!==active||registration.installing!==installing||registration.waiting!==waiting)return;
+      if(waiting&&nextRelease?.cacheVersion===expected&&/^grade7-math-v\d+$/.test(expected||'')&&Number(expected.match(/\d+$/)[0])>current){
+        notice='资源已校验，请保存练习并关闭旧页面后重新打开';
+        progress=saved||undefined;preparing=false;candidate={worker:waiting,version:nextRelease.appVersion};
+      }else if(installing&&expected&&saved&&saved.phase!=='failed'&&saved.phase!=='waiting'){
+        notice='';progress=saved;preparing=true;
+      }else{
+        candidate=undefined;progress=undefined;preparing=false;
+        notice=!nextWorker&&saved?.phase==='failed'?'更新失败：'+String(saved.reason||'资源不可用'):'';
+      }
+      refresh();
     }catch(error){console.warn('更新进度暂不可用',error)}
   }
   function attach(found) {
