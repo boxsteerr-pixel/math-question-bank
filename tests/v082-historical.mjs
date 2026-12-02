@@ -1,0 +1,14 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';
+globalThis.document={documentElement:{dataset:{}},addEventListener(){}};globalThis.localStorage={getItem(){return null}};
+const before=await import('../docs/releases/v67/js/dashboardCharts.js');
+const after=await import('../docs/releases/v68/js/dashboardCharts.js');
+const mk=(n,corrected,extra={})=>({initialSubmitted:true,initialOutcome:'wrong',firstAttemptCorrect:false,resolved:corrected,corrected,learningLoop:{version:1,validCorrections:n,outcome:corrected?'hint':null,...extra}});
+const rows=[mk(3,true),mk(2,false),mk(2,true,{legacyUnknown:true}),{initialSubmitted:true,initialOutcome:'wrong',firstAttemptCorrect:false,corrected:true,resolved:true},{...mk(2,true),manualDecision:{correct:true}},mk(2,true,{correctionAttempts:[{number:1,correct:false},{number:2,correct:false}]})];
+const stages=after.observedStages(rows);
+assert.deepEqual(stages.map(x=>[x.correct,x.incorrect,x.unknown]),[[0,2,2],[0,2,2],[1,0,0]]);
+assert.deepEqual(after.finalCorrectionCounts(rows).map(x=>x[1]),[0,0,1,2,1,2]);
+const input=process.argv[2]; if(!input){console.log('Synthetic history checks passed');process.exit(0)};
+const data=JSON.parse(fs.readFileSync(input,'utf8').replace(/^\uFEFF/,''));const answers=data.stores.answers;
+const wrong=answers.filter(r=>r.initialOutcome==='wrong'||(!r.initialOutcome&&r.firstAttemptCorrect===false));
+const a=before.observedStages(answers),b=after.observedStages(answers),old=before.finalCorrectionCounts(answers),now=after.finalCorrectionCounts(answers);
+console.log(JSON.stringify({answers:answers.length,firstWrong:wrong.length,before:{judged:a.map(x=>x.judged),final:old},after:{judged:b.map(x=>x.judged),final:now}},null,2));

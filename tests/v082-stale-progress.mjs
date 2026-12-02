@@ -1,0 +1,9 @@
+import http from 'node:http';import path from 'node:path';import fs from 'node:fs';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),pw=require(path.join(process.env.USERPROFILE,'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')),root=path.resolve('docs');
+const server=http.createServer((req,res)=>{const n=new URL(req.url,'http://x').pathname.slice(1)||'index.html',file=path.resolve(root,n);if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res)});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,b=await pw.chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'}),c=await b.newContext(),p=await c.newPage();
+try{await p.goto(origin);await p.locator('#start').waitFor();await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await p.locator('#start').waitFor();
+await p.evaluate(async()=>{const cache=await caches.open('grade7-math-v69-staging');await cache.put(new URL('./.pwa-update/progress',location.href),new Response(JSON.stringify({phase:'waiting',done:104,total:104,updatedAt:Date.now()-86400000}),{headers:{'content-type':'application/json'}}))});
+await p.reload();await p.locator('#start').waitFor();await p.waitForTimeout(1500);
+console.log(JSON.stringify(await p.evaluate(async()=>({worker:(await navigator.serviceWorker.getRegistration()).waiting?.state||null,banner:document.querySelector('#app-update')?.innerText||null,controller:MATH_PWA_VERSION.cacheVersion}))));
+}finally{await c.close();await b.close();await new Promise(r=>server.close(r))}
