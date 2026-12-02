@@ -12,7 +12,7 @@ try{
  const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();
  await page.goto('http://127.0.0.1:'+server.address().port+'/question-preview.html');
  const result=await page.evaluate(async()=>{
-  const {renderAnalytics}=await import('/releases/v65/js/dashboardCharts.js');
+  const {renderAnalytics}=await import('/releases/v66/js/dashboardCharts.js');
   document.body.innerHTML='<div id="overview"></div><div id="history"></div><div id="knowledge"></div><div id="coverage"></div><div id="correction"></div>';
   const panels=Object.fromEntries(['overview','history','knowledge','coverage','correction'].map(k=>[k,document.getElementById(k)]));
   const dates=Array.from({length:32},(_,i)=>{let d=new Date(Date.UTC(2026,10,1+i));return d.toISOString().slice(0,10)});
@@ -51,6 +51,7 @@ try{
  }
  let pass=0,fail=[];
  for(const r of rows){const actual=result.output[30].find(x=>x[0]===r.date);const expected=r.groups?[r.date,String(r.groups),String(r.total),...r.counts.map(String),r.group,r.judged]:null;if(JSON.stringify(actual??null)===JSON.stringify(expected))pass++;else fail.push({date:r.date,expected,actual})}
+ assert.deepEqual(fail,[]);
  for(const n of [7,14,30]){const expected=rows.slice(30-n).filter(r=>r.groups).map(r=>r.date);assert.deepEqual(result.output[n].map(x=>x[0]),expected)}
  assert.deepEqual(result.output[0].map(x=>x[0]),dates.filter((_,i)=>i!==5));
  assert.equal(result.undated,true);
