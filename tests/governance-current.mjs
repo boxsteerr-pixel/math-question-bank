@@ -7,6 +7,14 @@ const engine=await load('questionEngine'),scoring=await load('scoring'),chart=aw
 assert.equal(engine.DAILY_QUESTION_COUNT,12);
 const task=engine.buildAdaptiveTask({date:'2026-12-02',questions:bank,enabled:[...new Set(bank.map(q=>q.knowledgePoint))]});
 assert.equal(task.questionIds.length,12);assert.equal(new Set(task.questionIds).size,12);assert(task.questionIds.every(id=>bank.some(q=>q.id===id)));
+const enabled=[...new Set(bank.map(q=>q.knowledgePoint))],date='2026-12-02',due=bank[0],occupied=bank[1],checkins=Array.from({length:5},(_,i)=>({date:`2026-11-${20+i}`}));
+const scenario=engine.buildAdaptiveTask({date,questions:bank,enabled,checkins,wrongQuestions:[{questionId:due.id,mastered:false,nextReviewDate:'2026-12-01',lastWrongDate:'2026-11-30',wrongCount:1,reviewStage:1}],tasks:[{date:'2026-12-01',phase:'practice',questionIds:[occupied.id]}]});
+assert.equal(scenario.questionIds.length,12);assert(scenario.items.some(i=>i.questionId===due.id&&i.sourceType==='wrong_review'));assert(!scenario.items.some(i=>i.questionId===occupied.id&&i.selectionReason==='unseen_question_coverage'));
+assert.equal(scenario.items.filter(i=>i.selectionReason==='unseen_question_coverage').length,3);
+const point=bank.find(q=>bank.filter(x=>x.knowledgePoint===q.knowledgePoint).length>=12).knowledgePoint;
+const scoped=engine.buildAdaptiveTask({date,questions:bank,enabled:[point]});assert.equal(scoped.questionIds.length,12);assert(scoped.items.every(i=>bank.find(q=>q.id===i.questionId).knowledgePoint===point));
+const sparse=bank.filter(q=>q.knowledgePoint===point).slice(0,9);const range=engine.inspectLearningScope(sparse,[point]);assert.equal(range.valid,false);assert.equal(range.missingCount,3);
+const mixed=engine.applyQuestionTypeMix(task,{questions:bank,choice:2});const choiceCount=mixed.questionIds.filter(id=>bank.find(q=>q.id===id)?.questionType==='single_choice').length;assert.equal(mixed.questionTypeMix.actualChoice,choiceCount);assert.equal(mixed.questionTypeMix.targetChoice,2);assert.equal(mixed.questionTypeMix.reason,choiceCount===2?'达到目标':'相同知识点、复习与覆盖条件下库存不足，保留原选题');assert.equal(new Set(mixed.questionIds).size,12);
 assert.equal(scoring.score({answerType:'number',answer:'2'},['2']).correct,true);
 assert.equal(scoring.score({answerType:'number',answer:'2'},['3']).correct,false);
 const row={initialSubmitted:true,initialOutcome:'wrong',firstAttemptCorrect:false,gaveUp:false,resolved:true,corrected:true,firstAnswer:['a'],finalAnswer:['b'],manualCheck:false,attemptCount:2};

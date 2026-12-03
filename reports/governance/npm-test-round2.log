@@ -1,0 +1,58 @@
+
+> test
+> node scripts/governance-gate.mjs
+
+
+>>> scripts/verify-history.mjs
+PASS historical release tree unchanged from 3b6dc0271a720c3305b8ab03d18c4d2848e9deb8
+
+>>> tests/governance-build.mjs
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+PASS independent builds, exact v69 and release shell, overwrite protection
+
+>>> scripts/build-governance.mjs C:\Users\User\AppData\Local\Temp\math-gate-9Ro7jn\site
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+
+>>> tests/governance-bank.mjs
+PASS 600 IDs and SHA-256 for all 71 bank, explanation and image assets
+
+>>> tests/governance-current.mjs
+PASS built v69 task selection, scoring and parent history smoke tests
+
+>>> tests/governance-browser.mjs
+PASS built v69 service worker, DB4, 600 questions, backup export/restore and snapshot, online and offline navigation
+
+>>> tests/governance-reuse.mjs
+>>> reused assertions against built v69: v061-math.mjs
+v0.6.1 bounded exponents, 86 factor references, v3/v4 and multi-blank PASS
+>>> reused assertions against built v69: v083-history.mjs
+PASS synthetic historical submissions
+>>> reused assertions against built v69: v083-correction.mjs
+PASS correction evidence, charts, empty state, iPad/mobile and dark mode {"stages":[{"label":"首次订正","min":1,"max":1,"participants":6,"correct":1,"incorrect":3,"unknown":2,"judged":4,"rate":0.25},{"label":"二次订正","min":2,"max":2,"participants":4,"correct":1,"incorrect":1,"unknown":2,"judged":2,"rate":0.5},{"label":"三次及以上订正","min":3,"max":null,"participants":2,"correct":1,"incorrect":0,"unknown":1,"judged":1,"rate":1}],"final":[["一次成功",1],["二次成功",1],["三次及以上成功",1],["成功轮次未知",1],["尚未解决",2],["历史未知",1]]}
+>>> reused assertions against built v69: v083-repeated-browser.mjs
+PASS repeated errors, time filter, sort, chronology, visibility guard and read-only rendering
+
+>>> tests/governance-future.mjs
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Prepared TEST ONLY v70 in two stages and DB4-compatible v71 recovery, SHA-256 entries: 105
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Prepared TEST ONLY v70 in two stages and DB4-compatible v71 recovery, SHA-256 entries: 105
+PASS isolated future version, two-stage preparation and immutable v69
+PASS v69→test v70 incremental update, reused 99 assets, preserved learning data and offline startup; v71 DB4 recovery preserved all learning stores
+
+>>> tests/governance-upgrade.mjs
+HTTP 404 old favicon.ico
+PASS actual v68 DB4→built v69 waiting activation, complete learning-store comparison and offline startup
+
+>>> tests/governance-upgrade.mjs
+HTTP 404 old favicon.ico
+Expected migration: questionBankVersion 2026.10.368 → 2026.11.600
+PASS actual v0.5.2 DB3→built v69 waiting activation, complete learning-store comparison and offline startup
+
+PASS current-build test suite

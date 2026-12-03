@@ -109,10 +109,13 @@ development-source/entry/question-preview.html
 development-source/entry/service-worker.js
 package.json
 reports/governance/BUILD-VERIFICATION.md
+reports/governance/BUSINESS-COVERAGE.md
 reports/governance/COMPATIBILITY-REPORT.md
 reports/governance/DEVELOPMENT.md
 reports/governance/FILE-CHANGES.txt
+reports/governance/FUTURE-VERSION-REHEARSAL.md
 reports/governance/GOVERNANCE-REPORT.md
+reports/governance/NAVIGATION-STABILITY.md
 reports/governance/RELEASE-GATE.md
 reports/governance/SOURCE-ARCHITECTURE.md
 reports/governance/TEST-RESULTS.md
@@ -126,9 +129,12 @@ reports/governance/npm-historical-final.log
 reports/governance/npm-historical-retry.log
 reports/governance/npm-test-final.log
 reports/governance/npm-test-final2.log
+reports/governance/npm-test-round2.log
 reports/governance/npm-test.log
 reports/governance/release-gate-final.log
 reports/governance/release-gate-initial.log
+reports/governance/release-gate-round2.log
+scripts/build-future.mjs
 scripts/build-governance.mjs
 scripts/governance-gate.mjs
 scripts/run-historical.mjs
@@ -138,4 +144,6 @@ tests/governance-bank.mjs
 tests/governance-browser.mjs
 tests/governance-build.mjs
 tests/governance-current.mjs
+tests/governance-future.mjs
+tests/governance-reuse.mjs
 tests/governance-upgrade.mjs
