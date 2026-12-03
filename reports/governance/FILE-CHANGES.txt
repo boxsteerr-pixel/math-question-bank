@@ -118,7 +118,12 @@ reports/governance/SOURCE-ARCHITECTURE.md
 reports/governance/TEST-RESULTS.md
 reports/governance/WORKBUDDY-HANDOVER.md
 reports/governance/build-comparison.tsv
+reports/governance/historical-snapshot-test.log
+reports/governance/historical-snapshot-test2.log
+reports/governance/historical-snapshot-test3.log
 reports/governance/historical-test.log
+reports/governance/npm-historical-final.log
+reports/governance/npm-historical-retry.log
 reports/governance/npm-test-final.log
 reports/governance/npm-test-final2.log
 reports/governance/npm-test.log
@@ -126,6 +131,7 @@ reports/governance/release-gate-final.log
 reports/governance/release-gate-initial.log
 scripts/build-governance.mjs
 scripts/governance-gate.mjs
+scripts/run-historical.mjs
 scripts/verify-history.mjs
 tests/fixtures/v69-data-sha256.json
 tests/governance-bank.mjs

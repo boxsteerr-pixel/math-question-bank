@@ -6,4 +6,4 @@ const env={GOVERNANCE_BUILD_ROOT:output};
 run('tests/governance-bank.mjs',[],env);run('tests/governance-current.mjs',[],env);run('tests/governance-browser.mjs',[],env);
 run('tests/governance-upgrade.mjs',[],env);run('tests/governance-upgrade.mjs',[],{...env,GOVERNANCE_LEGACY:'v052'});
 console.log('\nPASS current-build test suite');
-if(process.argv.includes('--release')){console.error('RELEASE BLOCKED: historical regression suite and independent WorkBuddy review remain mandatory');process.exit(1)}
+if(process.argv.includes('--release')){run('scripts/run-historical.mjs');console.error('RELEASE BLOCKED: historical browser stability, full current-version regression coverage and independent WorkBuddy review remain mandatory');process.exit(1)}

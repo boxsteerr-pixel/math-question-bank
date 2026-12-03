@@ -1,0 +1,127 @@
+
+> test:historical
+> node scripts/run-historical.mjs
+
+Historical test snapshot 918f5d24bf97a9ddf4ef7611983fe2b8b1b2472b in C:\Users\User\AppData\Local\Temp\math-history-r3gTSd commands 22
+
+>>> node tests/test-core.js
+Core scoring and bank checks passed.
+Core scoring and bank checks passed.
+
+>>> node tests/midterm-bank.js
+Midterm bank PASS: original287 byte-for-field frozen; 63 additions; independent68/68; alpha/AST dedupe; 17 fully-factored references + 65 variants; 5+3+2, new-task pool, D+1/D+4/D+7 and mastered3 unchanged.
+
+>>> node tests/pdf-integer-promotion.js
+PDF integer promotion PASS: old350 frozen; explicit10 append; independent10/10; score/render/5+3+2/review compatibility; idempotent guarded builder.
+
+>>> node tests/work-midterm-promotion.js
+Work 8 promotion PASS: frozen old360, independent exact arithmetic, duplicate checks, schema, scoring and rendering.
+
+>>> node tests/question-bank-audit.js
+Question bank audit passed: 104 existing auditable questions + 17 factorization questions + 20 power-operation questions, 0 mismatches.
+
+>>> node tests/factorization-integration.js
+Factorization integration scenarios passed.
+C11 metadata, frozen questions, source locations and automatic scoring passed (29/29).
+C11 zero-sample states, one-slot exposure, first-sample exit and normal 5+3+2 scenarios passed.
+C11 narrow-range zero-sample regression passed.
+C11 four/zero-weakness boundaries, ten unseen topics, missing stats, boost exclusion and wrong-review preservation passed.
+
+>>> node tests/question-bank-fix-migration.js
+Question-bank fix migration scenarios passed.
+
+>>> node tests/scoring-coverage.js
+{
+  "stats": {
+    "number": {
+      "total": 109,
+      "automatic": 109,
+      "manual": 0
+    },
+    "expression": {
+      "total": 217,
+      "automatic": 217,
+      "manual": 0
+    },
+    "fill_blank": {
+      "total": 16,
+      "automatic": 16,
+      "manual": 0
+    },
+    "multiple_blank": {
+      "total": 15,
+      "automatic": 15,
+      "manual": 0
+    },
+    "conditional_expression": {
+      "total": 10,
+      "automatic": 10,
+      "manual": 0
+    },
+    "ordered_terms": {
+      "total": 1,
+      "automatic": 1,
+      "manual": 0
+    }
+  },
+  "manual": []
+}
+
+>>> node tests/adaptive-engine.js
+Adaptive engine scenarios passed.
+Adaptive engine extended scenarios passed.
+
+>>> node tests/power-boost.js
+Power boost scenarios passed: 14 active check-in days, stable 3-question exposure, then normal selection.
+
+>>> node tests/pwa-safe-update.js
+PWA safe-update policy tests passed.
+
+>>> node tests/manual-check.js
+Manual-check policy scenarios passed.
+
+>>> node tests/first-attempt-state.js
+First-attempt tri-state scenarios passed.
+
+>>> node tests/backup-restore.js
+Backup validation and atomic restore scenarios passed.
+
+>>> node tests/fully-factored.js
+Fully-factored tests PASS: correct=12, incorrect=14, manualCheck=22, certified standards=67/67, equivalent variants=225.
+
+>>> node tests/scoring-legacy-regression.js
+Legacy regression PASS: 6488 comparisons against frozen version-1 scorer; 368 formal + 280 pending policies compatible.
+
+>>> node --experimental-vm-modules tests/scoring-policy.js
+Scoring policy tests PASS: legacy tasks/attempts, real module generation, same-day persistence, actual app submission/correction, manual tri-state and history compatibility.
+(node:12812) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+>>> node --experimental-vm-modules tests/carryover.js
+Carryover PASS: 10/20/30, partial4=>16, unopened dates, frozen batches/answers/policies, no pre-activation arrears, repeat question keys, same-day stability, calendar/DST, real app resume/submission and one actual check-in day.
+(node:26456) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+>>> node tests/fully-factored-enablement.js
+C12 pending audit PASS: 49 safe candidates; 52 independently verified source units; formal 199 and previous pending 231 frozen.
+Stage B PASS: formal17 + pending50, 67 references, 67 unfinished counterexamples, 264 equivalent variants; frozen legacy policies; schema/migration unchanged; isolated rebuild twice.
+
+>>> node tests/docx-promotion.js
+DOCX promotion PASS: 88/88 preflight; old199 frozen; formal287; constraints67; real-bank zero-sample 5/4/0 weakness boundaries, wrong reviews, policy-v2/legacy, metadata merge and schema compatibility.
+
+>>> node tests/pwa-release-audit.js
+PWA release static PASS: v33 -> v34; 25 static entries; 20 dependency-graph nodes cached; business hashes unchanged; approved dynamic-title hashes verified.
+
+>>> node tests/pwa-release-browser.mjs
+PWA release static PASS: v33 -> v34; 25 static entries; 20 dependency-graph nodes cached; business hashes unchanged; approved dynamic-title hashes verified.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Execution context was destroyed, most likely because of a navigation.
+    at C:\Users\User\AppData\Local\Temp\math-history-r3gTSd\tests\pwa-release-browser.mjs:103:31 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.22.3

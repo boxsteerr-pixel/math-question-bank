@@ -1,0 +1,26 @@
+Historical test snapshot 918f5d24bf97a9ddf4ef7611983fe2b8b1b2472b in C:\Users\User\AppData\Local\Temp\math-history-Ni6NSF commands 22
+
+>>> node tests/test-core.js
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'db8dbf3760dc000e8dce20144f5ac64616c3c2cf45c739aab8ec65734d90295c'
+- '13cdefaeca70001581c0e33cc93ec0f2a5c4194d30cf11b99dac5d4211ec90d5'
+
+    at file:///C:/Users/User/AppData/Local/Temp/math-history-Ni6NSF/tests/helpers/current-bank.js:9:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'db8dbf3760dc000e8dce20144f5ac64616c3c2cf45c739aab8ec65734d90295c',
+  expected: '13cdefaeca70001581c0e33cc93ec0f2a5c4194d30cf11b99dac5d4211ec90d5',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

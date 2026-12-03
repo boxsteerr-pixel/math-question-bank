@@ -1,0 +1,18 @@
+source/original/【�\241\245充�\200� 因式分解基�\241\200(学生版).pdf: Invalid empty pathname: Unknown error
+source/original/【�\241\245充�\200� 因式分解基�\241\200(教师版).pdf: Invalid empty pathname: Unknown error
+source/original/【�\241\245充�\200�因式分解基�\200（二）(学生版).pdf: Invalid empty pathname: Unknown error
+source/original/【�\241\245充�\200�因式分解基�\200（二）(教师版).pdf: Invalid empty pathname: Unknown error
+source/七年级上学期_日常�\241\347��精�\200��\242\230库.pdf: Invalid empty pathname: Unknown error
+source/七年级上学期_日常�\241\347��精�\200��\242\230库_�\253\346��准答案.pdf: Invalid empty pathname: Unknown error
+tar: Error exit delayed from previous errors
+file:///I:/CODEX/%E6%95%B0%E5%AD%A6%E6%89%93%E5%8D%A1/math-governance-review/scripts/run-historical.mjs:4
+const unpack=spawnSync('tar',['-xf','-','-C',dir],{input:git.stdout,stdio:['pipe','inherit','inherit']});if(unpack.status!==0)throw Error('Historical archive extraction failed');
+                                                                                                                                    ^
+
+Error: Historical archive extraction failed
+    at file:///I:/CODEX/%E6%95%B0%E5%AD%A6%E6%89%93%E5%8D%A1/math-governance-review/scripts/run-historical.mjs:4:133
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.3
