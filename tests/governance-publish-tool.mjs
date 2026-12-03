@@ -1,0 +1,13 @@
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import crypto from 'node:crypto';
+const dir=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'math-generic-release-')),'output');
+const run=(output,app,cache,bank)=>spawnSync(process.execPath,['scripts/build-future.mjs',output,app,cache,bank],{encoding:'utf8'});
+const result=run(dir,'0.8.4-test','grade7-math-v72','2026.11.600');assert.equal(result.status,0,result.stderr);
+for(const [stage,v] of [['stage1','v69'],['stage2','v72'],['recovery','v73']])assert.match(fs.readFileSync(path.join(dir,stage,'index.html'),'utf8'),new RegExp('releases/'+v+'/'));
+assert.match(fs.readFileSync(path.join(dir,'stage2/releases/v72/js/version.js'),'utf8'),/0\.8\.4-test.*2026\.11\.600.*grade7-math-v72/);
+for(const historic of fs.readdirSync('docs/releases',{withFileTypes:true}).filter(e=>e.isDirectory()))assert(fs.existsSync(path.join(dir,'stage1/releases',historic.name)),`missing historic release ${historic.name}`);
+const walk=p=>fs.readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(p,e.name)):[path.join(p,e.name)]),digest=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+for(const f of walk('docs/releases'))for(const stage of ['stage1','stage2','recovery'])assert.equal(digest(path.join(dir,stage,'releases',path.relative('docs/releases',f))),digest(f),`${stage} ${f}`);
+assert(fs.existsSync(path.join(dir,'release-manifest.json')));assert(fs.existsSync(path.join(dir,'RECOVERY.md')));
+assert.notEqual(run(dir,'0.8.4-test','grade7-math-v72','2026.11.600').status,0,'must not overwrite');
+const bad=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'math-invalid-')),'output');assert.notEqual(run(bad,'0.8.4-test','grade7-math-v72','2026.11.999').status,0,'bank version must match source');
+console.log('PASS generic local release preparation, protection, version and bank consistency');

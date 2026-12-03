@@ -11,3 +11,8 @@ const cases=['v061-math.mjs'];
 for(const name of cases){fs.copyFileSync(path.join('tests',name),path.join(tmp,'tests',name));console.log('>>> reused assertions against built v69:',name);const r=spawnSync(process.execPath,[path.join('tests',name)],{cwd:tmp,stdio:'inherit',env:process.env});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status||1)}
 fs.cpSync(build,path.join(tmp,'docs'),{recursive:true});
 for(const name of ['v083-history.mjs','v083-correction.mjs','v083-repeated-browser.mjs']){fs.copyFileSync(path.join('tests',name),path.join(tmp,'tests',name));console.log('>>> reused assertions against built v69:',name);const r=spawnSync(process.execPath,[path.join('tests',name)],{cwd:tmp,stdio:'inherit',env:process.env});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status||1)}
+// Real IndexedDB race/fault tests, with current built modules and the real v0.5.2 Git fixture.
+fs.copyFileSync(path.join(build,'releases/v69/data/questions.json'),path.join(tmp,'data/questions.json'));
+fs.copyFileSync('tests/database-fencing-browser.mjs',path.join(tmp,'tests/database-fencing-browser.mjs'));
+console.log('>>> reused assertions against built v69: database-fencing-browser.mjs');
+const r=spawnSync(process.execPath,['tests/database-fencing-browser.mjs'],{cwd:tmp,stdio:'inherit',env:{...process.env,GIT_DIR:path.join(process.cwd(),'.git'),GIT_WORK_TREE:tmp,GIT_CONFIG_COUNT:'1',GIT_CONFIG_KEY_0:'safe.directory',GIT_CONFIG_VALUE_0:tmp.replaceAll('\\','/')}});if(r.error)throw r.error;if(r.status!==0)process.exit(r.status||1);

@@ -1,0 +1,198 @@
+
+> test:release
+> node scripts/governance-gate.mjs --release
+
+
+>>> scripts/verify-history.mjs
+PASS historical release tree unchanged from 3b6dc0271a720c3305b8ab03d18c4d2848e9deb8
+
+>>> tests/governance-build.mjs
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+PASS independent builds, exact v69 and release shell, overwrite protection
+
+>>> scripts/build-governance.mjs C:\Users\User\AppData\Local\Temp\math-gate-K2aun9\site
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+
+>>> tests/governance-bank.mjs
+PASS 600 IDs and SHA-256 for all 71 bank, explanation and image assets
+
+>>> tests/governance-current.mjs
+PASS built v69 task selection, scoring and parent history smoke tests
+
+>>> tests/governance-scoring-matrix.mjs
+Standard-answer unresolved: []
+KNOWN DEFECT (not fixed): numeric 1+ is reported as not number and can reach manual confirmation
+PASS all 600 official standard answers with current scoring policy
+
+>>> tests/governance-browser.mjs
+PASS injected submission rollback and duplicate concurrent prepared writes
+PASS built v69 service worker, DB4, 600 questions, backup export/restore and snapshot, online and offline navigation
+
+>>> tests/governance-reuse.mjs
+>>> reused assertions against built v69: v061-math.mjs
+v0.6.1 bounded exponents, 86 factor references, v3/v4 and multi-blank PASS
+>>> reused assertions against built v69: v083-history.mjs
+PASS synthetic historical submissions
+>>> reused assertions against built v69: v083-correction.mjs
+PASS correction evidence, charts, empty state, iPad/mobile and dark mode {"stages":[{"label":"首次订正","min":1,"max":1,"participants":6,"correct":1,"incorrect":3,"unknown":2,"judged":4,"rate":0.25},{"label":"二次订正","min":2,"max":2,"participants":4,"correct":1,"incorrect":1,"unknown":2,"judged":2,"rate":0.5},{"label":"三次及以上订正","min":3,"max":null,"participants":2,"correct":1,"incorrect":0,"unknown":1,"judged":1,"rate":1}],"final":[["一次成功",1],["二次成功",1],["三次及以上成功",1],["成功轮次未知",1],["尚未解决",2],["历史未知",1]]}
+>>> reused assertions against built v69: v083-repeated-browser.mjs
+PASS repeated errors, time filter, sort, chronology, visibility guard and read-only rendering
+>>> reused assertions against built v69: database-fencing-browser.mjs
+Native IndexedDB: no-lock stale writes rejected, full restore preserved, v3 reconnect rejected.
+
+>>> tests/governance-publish-tool.mjs
+PASS generic local release preparation, protection, version and bank consistency
+
+>>> tests/governance-future.mjs
+PASS historical release tree unchanged from 3b6dc0271a720c3305b8ab03d18c4d2848e9deb8
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Prepared LOCAL ONLY v70 in two stages and DB4-compatible v71 recovery, SHA-256 entries: 105
+PASS historical release tree unchanged from 3b6dc0271a720c3305b8ab03d18c4d2848e9deb8
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Prepared LOCAL ONLY v70 in two stages and DB4-compatible v71 recovery, SHA-256 entries: 105
+PASS isolated future version, two-stage preparation and immutable v69
+PASS v69→test v70 incremental update, reused 99 assets, preserved learning data and offline startup; v71 DB4 recovery preserved all learning stores
+
+>>> tests/governance-faults.mjs
+PASS historical release tree unchanged from 3b6dc0271a720c3305b8ab03d18c4d2848e9deb8
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Prepared LOCAL ONLY v70 in two stages and DB4-compatible v71 recovery, SHA-256 entries: 105
+PASS injected network install failure, old offline version and learning data preserved
+PASS injected interrupt install failure, old offline version and learning data preserved
+PASS injected hash install failure, old offline version and learning data preserved
+PASS injected cache install failure, old offline version and learning data preserved
+
+>>> tests/governance-upgrade.mjs
+HTTP 404 old favicon.ico
+PASS actual v68 DB4→built v69 waiting activation, complete learning-store comparison and offline startup
+
+>>> tests/governance-upgrade.mjs
+HTTP 404 old favicon.ico
+Expected migration: questionBankVersion 2026.10.368 → 2026.11.600
+PASS actual v0.5.2 DB3→built v69 waiting activation, complete learning-store comparison and offline startup
+
+PASS current-build test suite
+
+>>> scripts/run-historical.mjs
+Historical test snapshot 918f5d24bf97a9ddf4ef7611983fe2b8b1b2472b in C:\Users\User\AppData\Local\Temp\math-history-E02EJ2 commands 22
+
+>>> node tests/test-core.js
+Core scoring and bank checks passed.
+Core scoring and bank checks passed.
+
+>>> node tests/midterm-bank.js
+Midterm bank PASS: original287 byte-for-field frozen; 63 additions; independent68/68; alpha/AST dedupe; 17 fully-factored references + 65 variants; 5+3+2, new-task pool, D+1/D+4/D+7 and mastered3 unchanged.
+
+>>> node tests/pdf-integer-promotion.js
+PDF integer promotion PASS: old350 frozen; explicit10 append; independent10/10; score/render/5+3+2/review compatibility; idempotent guarded builder.
+
+>>> node tests/work-midterm-promotion.js
+Work 8 promotion PASS: frozen old360, independent exact arithmetic, duplicate checks, schema, scoring and rendering.
+
+>>> node tests/question-bank-audit.js
+Question bank audit passed: 104 existing auditable questions + 17 factorization questions + 20 power-operation questions, 0 mismatches.
+
+>>> node tests/factorization-integration.js
+Factorization integration scenarios passed.
+C11 metadata, frozen questions, source locations and automatic scoring passed (29/29).
+C11 zero-sample states, one-slot exposure, first-sample exit and normal 5+3+2 scenarios passed.
+C11 narrow-range zero-sample regression passed.
+C11 four/zero-weakness boundaries, ten unseen topics, missing stats, boost exclusion and wrong-review preservation passed.
+
+>>> node tests/question-bank-fix-migration.js
+Question-bank fix migration scenarios passed.
+
+>>> node tests/scoring-coverage.js
+{
+  "stats": {
+    "number": {
+      "total": 109,
+      "automatic": 109,
+      "manual": 0
+    },
+    "expression": {
+      "total": 217,
+      "automatic": 217,
+      "manual": 0
+    },
+    "fill_blank": {
+      "total": 16,
+      "automatic": 16,
+      "manual": 0
+    },
+    "multiple_blank": {
+      "total": 15,
+      "automatic": 15,
+      "manual": 0
+    },
+    "conditional_expression": {
+      "total": 10,
+      "automatic": 10,
+      "manual": 0
+    },
+    "ordered_terms": {
+      "total": 1,
+      "automatic": 1,
+      "manual": 0
+    }
+  },
+  "manual": []
+}
+
+>>> node tests/adaptive-engine.js
+Adaptive engine scenarios passed.
+Adaptive engine extended scenarios passed.
+
+>>> node tests/power-boost.js
+Power boost scenarios passed: 14 active check-in days, stable 3-question exposure, then normal selection.
+
+>>> node tests/pwa-safe-update.js
+PWA safe-update policy tests passed.
+
+>>> node tests/manual-check.js
+Manual-check policy scenarios passed.
+
+>>> node tests/first-attempt-state.js
+First-attempt tri-state scenarios passed.
+
+>>> node tests/backup-restore.js
+Backup validation and atomic restore scenarios passed.
+
+>>> node tests/fully-factored.js
+Fully-factored tests PASS: correct=12, incorrect=14, manualCheck=22, certified standards=67/67, equivalent variants=225.
+
+>>> node tests/scoring-legacy-regression.js
+Legacy regression PASS: 6488 comparisons against frozen version-1 scorer; 368 formal + 280 pending policies compatible.
+
+>>> node --experimental-vm-modules tests/scoring-policy.js
+Scoring policy tests PASS: legacy tasks/attempts, real module generation, same-day persistence, actual app submission/correction, manual tri-state and history compatibility.
+(node:20292) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+>>> node --experimental-vm-modules tests/carryover.js
+Carryover PASS: 10/20/30, partial4=>16, unopened dates, frozen batches/answers/policies, no pre-activation arrears, repeat question keys, same-day stability, calendar/DST, real app resume/submission and one actual check-in day.
+(node:13208) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+>>> node tests/fully-factored-enablement.js
+C12 pending audit PASS: 49 safe candidates; 52 independently verified source units; formal 199 and previous pending 231 frozen.
+Stage B PASS: formal17 + pending50, 67 references, 67 unfinished counterexamples, 264 equivalent variants; frozen legacy policies; schema/migration unchanged; isolated rebuild twice.
+
+>>> node tests/docx-promotion.js
+DOCX promotion PASS: 88/88 preflight; old199 frozen; formal287; constraints67; real-bank zero-sample 5/4/0 weakness boundaries, wrong reviews, policy-v2/legacy, metadata merge and schema compatibility.
+
+>>> node tests/pwa-release-audit.js
+PWA release static PASS: v33 -> v34; 25 static entries; 20 dependency-graph nodes cached; business hashes unchanged; approved dynamic-title hashes verified.
+
+>>> node tests/pwa-release-browser.mjs
+PWA release static PASS: v33 -> v34; 25 static entries; 20 dependency-graph nodes cached; business hashes unchanged; approved dynamic-title hashes verified.
+PWA browser release PASS: real v33->v34 update; importQuestions/merge yields368; old learning data + task preserved; offline reopened/scored/saved; policy-v2 and real-bank unseen regression.
+PASS historical suite in matching 368-question source snapshot
+RELEASE BLOCKED: full current-version regression coverage and independent WorkBuddy review remain mandatory
