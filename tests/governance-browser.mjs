@@ -1,0 +1,16 @@
+import fs from 'node:fs';import path from 'node:path';import http from 'node:http';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+const root=process.env.GOVERNANCE_BUILD_ROOT;if(!root)throw Error('GOVERNANCE_BUILD_ROOT is required');
+const require=createRequire(import.meta.url);let pw;try{pw=require('playwright')}catch{pw=require(path.join(process.env.PLAYWRIGHT_MODULE_ROOT||path.join(process.env.USERPROFILE,'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules'),'playwright'))}
+const browserPath=process.env.PWA_TEST_BROWSER||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const server=http.createServer((req,res)=>{const n=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html',f=path.resolve(root,n);if(!f.startsWith(path.resolve(root)+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404).end();return}res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const url='http://127.0.0.1:'+server.address().port+'/';
+let browser;try{browser=await pw.chromium.launch({executablePath:browserPath,headless:true});const c=await browser.newContext({serviceWorkers:'allow'});const p=await c.newPage();
+ await p.goto(url);await p.locator('#start').waitFor();await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await p.locator('#start').waitFor();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ const info=await p.evaluate(async()=>{const db=await import('/releases/v69/js/db.js');return {version:globalThis.MATH_PWA_VERSION,db:db.DB_VERSION,questions:(await db.all('questions')).length,cache:await caches.keys()}});
+ assert.equal(info.version.appVersion,'0.8.3');assert.equal(info.db,4);assert.equal(info.questions,600);assert(info.cache.includes('grade7-math-v69'));
+ const result=await p.evaluate(async()=>{const db=await import('/releases/v69/js/db.js'),backup=await import('/releases/v69/js/backup.js');await db.put('settings',{key:'governanceFixture',value:'before'});const data=await backup.exportBackup();const validated=backup.validateBackup(data);await db.put('settings',{key:'governanceFixture',value:'after'});await backup.importBackup(data);const snapshot=await backup.readRestoreSnapshot();return {validated,restored:(await db.all('settings')).find(row=>row.key==='governanceFixture')?.value,snapshot:!!snapshot}});
+ assert(result.validated);assert.equal(result.restored,'before');assert(result.snapshot);
+ await p.locator('#parent').click();await p.locator('#back').waitFor();await p.locator('#back').click();await p.locator('#start').waitFor();
+ await c.setOffline(true);await p.reload();await p.locator('#start').waitFor();await p.locator('#parent').click();await p.locator('#back').waitFor();await p.locator('#back').click();await p.locator('#start').waitFor();
+ console.log('PASS built v69 service worker, DB4, 600 questions, backup export/restore and snapshot, online and offline navigation');await c.close();
+}finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}

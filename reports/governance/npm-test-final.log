@@ -1,0 +1,38 @@
+
+> test
+> node scripts/governance-gate.mjs
+
+
+>>> scripts/verify-history.mjs
+PASS historical release tree unchanged from 3b6dc0271a720c3305b8ab03d18c4d2848e9deb8
+
+>>> tests/governance-build.mjs
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+PASS independent builds, exact v69 and release shell, overwrite protection
+
+>>> scripts/build-governance.mjs C:\Users\User\AppData\Local\Temp\math-gate-E9edtq\site
+Generated release asset hashes: 105
+Generated manifest SHA256: 9b7b8cf118d0f95de8d4e94ec19d0b675196ffb602c6668e50186763ebcb3fc0
+
+>>> tests/governance-bank.mjs
+PASS 600 IDs and SHA-256 for all 71 bank, explanation and image assets
+
+>>> tests/governance-current.mjs
+PASS built v69 task selection, scoring and parent history smoke tests
+
+>>> tests/governance-browser.mjs
+PASS built v69 service worker, DB4, 600 questions, backup export/restore and snapshot, online and offline navigation
+
+>>> tests/governance-upgrade.mjs
+HTTP 404 old favicon.ico
+PASS actual v68 DB4→built v69 waiting activation, complete learning-store comparison and offline startup
+
+>>> tests/governance-upgrade.mjs
+HTTP 404 old favicon.ico
+Expected migration: questionBankVersion 2026.10.368 → 2026.11.600
+PASS actual v0.5.2 DB3→built v69 waiting activation, complete learning-store comparison and offline startup
+
+PASS current-build test suite

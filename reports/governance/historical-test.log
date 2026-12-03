@@ -1,0 +1,25 @@
+
+> test:historical
+> node tests/test-core.js && node tests/midterm-bank.js && node tests/pdf-integer-promotion.js && node tests/work-midterm-promotion.js && node tests/question-bank-audit.js && node tests/factorization-integration.js && node tests/question-bank-fix-migration.js && node tests/scoring-coverage.js && node tests/adaptive-engine.js && node tests/coverage-v054.js && node tests/learning-scope.js && node tests/database-fencing.js && node tests/database-fencing-browser.mjs && node tests/power-boost.js && node tests/pwa-safe-update.js && node tests/manual-check.js && node tests/first-attempt-state.js && node tests/backup-restore.js && node tests/fully-factored.js && node tests/scoring-legacy-regression.js && node --experimental-vm-modules tests/scoring-policy.js && node --experimental-vm-modules tests/carryover.js && node tests/fully-factored-enablement.js && node tests/docx-promotion.js && node tests/pwa-release-audit.js && node tests/pwa-redirect-navigation.mjs && node tests/pwa-release-browser.mjs && node tests/pwa-v054-browser.mjs
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+435 !== 368
+
+    at file:///I:/CODEX/%E6%95%B0%E5%AD%A6%E6%89%93%E5%8D%A1/math-governance-review/tests/helpers/current-bank.js:8:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 435,
+  expected: 368,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

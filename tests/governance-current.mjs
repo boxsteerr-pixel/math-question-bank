@@ -1,0 +1,14 @@
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';
+const dir=process.env.GOVERNANCE_BUILD_ROOT;if(!dir)throw Error('GOVERNANCE_BUILD_ROOT is required');
+const load=name=>import(pathToFileURL(path.join(dir,'releases/v69/js',name+'.js')).href);
+globalThis.document={documentElement:{dataset:{}},addEventListener(){}};globalThis.localStorage={getItem(){return null}};
+const bank=JSON.parse(fs.readFileSync(path.join(dir,'releases/v69/data/questions.json'),'utf8'));
+const engine=await load('questionEngine'),scoring=await load('scoring'),chart=await load('dashboardCharts');
+assert.equal(engine.DAILY_QUESTION_COUNT,12);
+const task=engine.buildAdaptiveTask({date:'2026-12-02',questions:bank,enabled:[...new Set(bank.map(q=>q.knowledgePoint))]});
+assert.equal(task.questionIds.length,12);assert.equal(new Set(task.questionIds).size,12);assert(task.questionIds.every(id=>bank.some(q=>q.id===id)));
+assert.equal(scoring.score({answerType:'number',answer:'2'},['2']).correct,true);
+assert.equal(scoring.score({answerType:'number',answer:'2'},['3']).correct,false);
+const row={initialSubmitted:true,initialOutcome:'wrong',firstAttemptCorrect:false,gaveUp:false,resolved:true,corrected:true,firstAnswer:['a'],finalAnswer:['b'],manualCheck:false,attemptCount:2};
+assert.equal(chart.historicalCorrectionSubmissions([row]).once,1);
+console.log('PASS built v69 task selection, scoring and parent history smoke tests');

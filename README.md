@@ -1,5 +1,13 @@
 # 七年级数学每日计算打卡
 
+## 开发与发布治理（进行中）
+
+当前发布基线为 v0.8.3 / v69 / DB4，题库 2026.11.600。`development-source/assets/` 是新开发源码，`development-source/entry/` 是生成发布入口及 Service Worker 的来源；`docs/releases/` 为不可变历史快照，`docs/` 为 GitHub Pages 发布目录。构建只写入仓库外的全新目录：`node scripts/build-governance.mjs <output>`。禁止覆盖历史发布快照和直接部署正式站。
+
+`npm test` 运行构建产物上的当前治理测试。旧的测试链保留为 `npm run test:historical`，当前仍绑定 368 题夹具而失败，尚待迁移到真实历史版本环境；不应通过修改数字掩盖。`npm run test:release` 在历史回归和 WorkBuddy 独立复审完成前明确阻止发布。具体范围和不足见 `reports/governance/`。
+
+以下原有说明记录根目录历史 v0.6.1 源码的行为，并非当前正式版本规范。
+
 这是一个可离线使用的每日练习 PWA，也包含题库整理和人工审核工具。当前正式题库有 **368 道**，题目 ID 为 Q0001 至 Q0368，题库版本为 **2026.10.368**。正式题来自多批 PDF 与 DOCX，来源及题面、答案位置随题记录。
 
 正式题库位于 [data/questions.json](data/questions.json)，版本由 [js/version.js](js/version.js) 统一管理。发布测试会核对题量、ID、版本尾段和题库 SHA-256。
