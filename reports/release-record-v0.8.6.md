@@ -16,6 +16,7 @@
 - 合并提交：`d588c4e73dd997be141d87d6682764db934eac96`（Merge v0.8.6 authorized candidate）
 - 发布提交：`707bb53`（Release v0.8.6 with v72 entry）
 - 锚点提交：`bb14342`（re-anchor governance baseline）
+- 锚点提交：formal entry 锚点重绑（`tests/governance-build.mjs` 正式入口 528777d → 本发布提交，冻结 v69/v71 基线断言保持不变）
 - 回滚标签：`rollback-v0.8.5-v71-live` → 发布前正式版 v0.8.5 / grade7-math-v71（`528777d`）
 
 ## 发布产物核验

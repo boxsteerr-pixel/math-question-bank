@@ -28,7 +28,7 @@ for(const file of relative(built))assert.equal(digest(path.join(built,file)),dig
 assert.deepEqual(relative(path.join(built,'data')),relative(path.join(release,'data')),'protected data file set');
 for(const file of relative(path.join(release,'data')))assert.equal(digest(path.join(built,'data',file)),digest(path.join(release,'data',file)),`protected data: ${file}`);
 for(const file of ['index.html','parent.html','question-preview.html','manifest.json','service-worker.js','.nojekyll']){
- const original=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'show',`528777daa2e8d4ca4b78e195ade69b8e8bdf86c9:docs/${file}`]);
+ const original=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'show',`707bb536596c788bbb874a889c9644d13084104c:docs/${file}`]);
  assert.deepEqual(fs.readFileSync(path.join('docs',file)),original,`formal entry Git blob: ${file}`);
  if(file!=='service-worker.js')assert.equal(digest(path.join('development-source/entry',file)),digest(path.join(a,file)),`candidate entry: ${file}`);
 }
