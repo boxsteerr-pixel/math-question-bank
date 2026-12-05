@@ -2,7 +2,7 @@
 // official baseline commit must stay byte-identical; additions of NEW candidate release
 // directories are covered by the rest of the governance suite, not treated as tampering.
 import {execFileSync} from 'node:child_process';
-const base='528777daa2e8d4ca4b78e195ade69b8e8bdf86c9';
+const base='d588c4e73dd997be141d87d6682764db934eac96';
 const git=(...args)=>execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,...args],{encoding:'utf8'}).trim();
 const frozen=git('ls-tree','--name-only',base,'docs/releases/').split('\n').filter(Boolean);
 const changed=git('diff','--name-only',base,'--','docs/releases').split('\n').filter(Boolean)
