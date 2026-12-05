@@ -2,7 +2,7 @@
 
 ## 开发与发布治理（进行中）
 
-当前发布基线为 v0.8.3 / v69 / DB4，题库 2026.11.600。`development-source/assets/` 是新开发源码，`development-source/entry/` 是生成发布入口及 Service Worker 的来源；`docs/releases/` 为不可变历史快照，`docs/` 为 GitHub Pages 发布目录。构建只写入仓库外的全新目录：`node scripts/build-governance.mjs <output>`。禁止覆盖历史发布快照和直接部署正式站。
+当前发布基线为 v0.8.6 / grade7-math-v72 / DB4，题库 2026.11.600。`development-source/assets/` 是新开发源码，`development-source/entry/` 是生成发布入口及 Service Worker 的来源；`docs/releases/` 为不可变历史快照，`docs/` 为 GitHub Pages 发布目录。构建只写入仓库外的全新目录：`node scripts/build-governance.mjs <output>`。禁止覆盖历史发布快照和直接部署正式站。
 
 `npm test` 运行构建产物上的当前治理测试。`npm run test:historical` 在隔离临时目录运行真实 v0.5.2 的历史测试；原有未绑定源码的测试链保留为 `test:historical:unbound`，不可直接视为通过。`npm run test:release` 在当前版本全面回归和 WorkBuddy 独立复审完成前明确阻止发布。具体范围和不足见 `reports/governance/`。
 
