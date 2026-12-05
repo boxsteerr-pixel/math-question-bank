@@ -13,13 +13,27 @@ for(const out of [a,b])execFileSync(process.execPath,['scripts/build-governance.
 const relative=dir=>files(dir).map(p=>path.relative(dir,p).replaceAll('\\','/')).sort();
 assert.deepEqual(relative(a),relative(b));
 for(const file of relative(a))assert.equal(digest(path.join(a,file)),digest(path.join(b,file)),file);
+// The published baseline is verified independently of mutable development sources.
 const release='docs/releases/v69',built=path.join(a,'releases/v69');
-assert.deepEqual(relative(built),relative(release));
-for(const file of relative(release))assert.equal(digest(path.join(release,file)),digest(path.join(built,file)),file);
-for(const file of ['index.html','parent.html','question-preview.html','manifest.json','service-worker.js','.nojekyll'])assert.equal(digest(path.join('docs',file)),digest(path.join(a,file)),file);
-for(const file of relative(a)){
- const original=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'show',`3b6dc0271a720c3305b8ab03d18c4d2848e9deb8:docs/${file}`]);
- assert.deepEqual(fs.readFileSync(path.join(a,file)),original,`baseline Git blob: ${file}`);
+const formalPaths=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'ls-tree','-r','--name-only','3b6dc0271a720c3305b8ab03d18c4d2848e9deb8','docs/releases/v69'],{encoding:'utf8'}).trim().split(/\r?\n/).map(name=>name.slice('docs/releases/v69/'.length)).sort();
+assert.deepEqual(relative(release),formalPaths,'formal version file set');
+for(const file of formalPaths){
+ const original=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'show',`3b6dc0271a720c3305b8ab03d18c4d2848e9deb8:docs/releases/v69/${file}`]);
+ assert.deepEqual(fs.readFileSync(path.join(release,file)),original,`formal baseline Git blob: ${file}`);
 }
+// New versions may add or remove application assets, but every build must match its source.
+assert.deepEqual(relative(built),relative('development-source/assets'),'candidate asset set');
+for(const file of relative(built))assert.equal(digest(path.join(built,file)),digest(path.join('development-source/assets',file)),`candidate source: ${file}`);
+assert.deepEqual(relative(path.join(built,'data')),relative(path.join(release,'data')),'protected data file set');
+for(const file of relative(path.join(release,'data')))assert.equal(digest(path.join(built,'data',file)),digest(path.join(release,'data',file)),`protected data: ${file}`);
+for(const file of ['index.html','parent.html','question-preview.html','manifest.json','service-worker.js','.nojekyll']){
+ const original=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'show',`3b6dc0271a720c3305b8ab03d18c4d2848e9deb8:docs/${file}`]);
+ assert.deepEqual(fs.readFileSync(path.join('docs',file)),original,`formal entry Git blob: ${file}`);
+ if(file!=='service-worker.js')assert.equal(digest(path.join('development-source/entry',file)),digest(path.join(a,file)),`candidate entry: ${file}`);
+}
+const worker=fs.readFileSync(path.join(a,'service-worker.js'),'utf8');
+const assets=JSON.parse(worker.match(/const assets = (\[[\s\S]*?\])\.map\(/)[1]),hashes=JSON.parse(worker.match(/const RELEASE_HASHES = (\{[^\n]*\});/)[1]);
+assert.equal(Object.keys(hashes).length,assets.length);
+for(const entry of assets){const name=entry.slice(2),f=path.join(a,name||'index.html');assert.equal(hashes[name].size,fs.statSync(f).size);assert.equal(hashes[name].sha256,digest(f),`candidate manifest: ${name}`)}
 assert.throws(()=>execFileSync(process.execPath,['scripts/build-governance.mjs',a],{stdio:'pipe'}),'existing output must not be overwritten');
-console.log('PASS independent builds, exact v69 and release shell, overwrite protection');
+console.log('PASS independent candidate builds, exact formal v69 and release shell, protected data, candidate hashes and overwrite protection');
