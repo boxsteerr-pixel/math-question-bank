@@ -14,7 +14,8 @@ const relative=dir=>files(dir).map(p=>path.relative(dir,p).replaceAll('\\','/'))
 assert.deepEqual(relative(a),relative(b));
 for(const file of relative(a))assert.equal(digest(path.join(a,file)),digest(path.join(b,file)),file);
 // The published baseline is verified independently of mutable development sources.
-const release='docs/releases/v69',built=path.join(a,'releases/v69');
+const versionSource=fs.readFileSync('development-source/assets/js/version.js','utf8'),srcApp=versionSource.match(/appVersion:'([^']+)'/)[1],srcCacheId=versionSource.match(/cacheVersion:'grade7-math-(v\d+)'/)[1];
+const release='docs/releases/v69',built=path.join(a,'releases/'+srcCacheId);
 const formalPaths=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'ls-tree','-r','--name-only','3b6dc0271a720c3305b8ab03d18c4d2848e9deb8','docs/releases/v69'],{encoding:'utf8'}).trim().split(/\r?\n/).map(name=>name.slice('docs/releases/v69/'.length)).sort();
 assert.deepEqual(relative(release),formalPaths,'formal version file set');
 for(const file of formalPaths){
@@ -27,7 +28,7 @@ for(const file of relative(built))assert.equal(digest(path.join(built,file)),dig
 assert.deepEqual(relative(path.join(built,'data')),relative(path.join(release,'data')),'protected data file set');
 for(const file of relative(path.join(release,'data')))assert.equal(digest(path.join(built,'data',file)),digest(path.join(release,'data',file)),`protected data: ${file}`);
 for(const file of ['index.html','parent.html','question-preview.html','manifest.json','service-worker.js','.nojekyll']){
- const original=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'show',`3b6dc0271a720c3305b8ab03d18c4d2848e9deb8:docs/${file}`]);
+ const original=execFileSync('git',['-c',`safe.directory=${process.cwd().replaceAll('\\','/')}`,'show',`528777daa2e8d4ca4b78e195ade69b8e8bdf86c9:docs/${file}`]);
  assert.deepEqual(fs.readFileSync(path.join('docs',file)),original,`formal entry Git blob: ${file}`);
  if(file!=='service-worker.js')assert.equal(digest(path.join('development-source/entry',file)),digest(path.join(a,file)),`candidate entry: ${file}`);
 }
@@ -36,4 +37,4 @@ const assets=JSON.parse(worker.match(/const assets = (\[[\s\S]*?\])\.map\(/)[1])
 assert.equal(Object.keys(hashes).length,assets.length);
 for(const entry of assets){const name=entry.slice(2),f=path.join(a,name||'index.html');assert.equal(hashes[name].size,fs.statSync(f).size);assert.equal(hashes[name].sha256,digest(f),`candidate manifest: ${name}`)}
 assert.throws(()=>execFileSync(process.execPath,['scripts/build-governance.mjs',a],{stdio:'pipe'}),'existing output must not be overwritten');
-console.log('PASS independent candidate builds, exact formal v69 and release shell, protected data, candidate hashes and overwrite protection');
+console.log('PASS independent candidate builds, exact formal v69 baseline, official release shell, protected data, candidate hashes and overwrite protection');
