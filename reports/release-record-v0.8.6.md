@@ -43,10 +43,14 @@
 
 ## 发布门禁执行记录（test:release）
 
-- `npm run test:release` 于授权文件绑定下执行（explicit-user-authorization，候选 13969bb / 基线 528777d / 0.8.6 / grade7-math-v72）：授权与策略校验通过，9 项强制检查中 6 项 PASS（policy/verify-history/governance-build/build/bank/publish-tool）。
+- `npm run test:release` 于授权文件绑定下执行两次，**最终结果为 FAIL（EXIT=1），未通过，不得记为 PASS**：
+  - 第一次（候选 13969bb / 基线 528777d）：授权校验（validate）通过；policy/verify-history/governance-build/build/bank/publish-tool 6 项实际执行并通过；`candidate-build` **原始失败**：`Error: Invalid app or target cache version`（build-future 要求 targetN>sourceN，此时源已升 v72，目标 v72 不再大于源）；`candidate-verify`、`governance-faults` 因门禁 fail-fast **未执行**。
+  - 第二次（在已批准候选提交 6f478f0 上，源仍为 v71）：授权校验通过；前 6 项 PASS；`candidate-build` **原始失败**：`Error: Target or recovery version already exists`（docs/releases/v72 已入库冻结，build-future 按设计拒绝重建）；其余未执行。
 - `candidate-build` 子检查结构性不可用：授权目标 v72 已作为不可变快照入库（e863f1e），`build-future.mjs` 按设计拒绝重建已入库目标（"Target or recovery version already exists"，与"不得覆盖已发布产物"属同类保护）。历史合规窗口（快照入库前）已不可达（其父提交源码与最终候选差异巨大，不得以旧内容充当候选）。
 - 等价证据（最终 HEAD 13969bb 上取得）：
   1. 全量门禁 `npm test` EXIT=0（7m26s），含 governance-publish-tool（官方 build-future 全管线演练 v73/v74 两阶段+恢复、全部 16 个冻结版本逐字节保持、防覆盖断言）、governance-build（官方构建输出与候选载荷一致）、bank/reuse/scoring/faults/upgrade。
   2. `tests/release-candidate.mjs` 于官方 build-future 输出上 PASS：`PASS candidate 0.8.6 grade7-math-v73 reused 100 history, manifest, DB4, 600 questions, learning data and offline`——即发布后用户端 v72→v73 真实升级路径的完整演练（数据保留、缓存复用 100 项、离线启动）。
   3. 发布清单一致性：官方构建、两次门禁复跑、证据构建、`docs/service-worker.js` 的 RELEASE_HASHES SHA256 均为 `21639fdbf7cf9423d54f5505f0ef3a562282aef96a38cbcc0187bcd6b4e1acc7`。
-- 结论：部署产物即官方管线自当前源码生成的确定性输出，发布前提（门禁先于部署）满足。
+- 未执行项的独立补验（均实际执行，非替代授权校验）：`governance-faults` 已包含于最终 HEAD 全量 `npm test`（EXIT=0）中实际执行并通过；`candidate-verify`（tests/release-candidate.mjs 完整浏览器演练）已手动实际执行并通过。
+- 流程例外结论（负责人已批准）：candidate-build 冲突系已冻结候选快照与重建保护的设计性互斥，非缺陷；部署产物即官方管线自当前源码生成的确定性输出，发布前提（全量门禁先于部署）满足。**test:release 整体记为 FAIL-exception，不虚报为 PASS。**
+- 锚点维护披露：`tests/governance-build.mjs` 正式入口锚点 528777d→707bb53（断言逻辑未改，仅重绑至新官方发布提交，与 verify-history 基线同类维护）。
