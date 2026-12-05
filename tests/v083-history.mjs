@@ -1,6 +1,7 @@
+const srcCacheId=(await import('node:fs')).default.readdirSync(new URL('../docs/releases/',import.meta.url)).map(d=>d.match(/^v\d+$/)?.[0]).filter(Boolean).sort().at(-1);
 import fs from 'node:fs';import crypto from 'node:crypto';import assert from 'node:assert/strict';
 globalThis.document={documentElement:{dataset:{}},addEventListener(){}};globalThis.localStorage={getItem(){return null}};
-const chart=await import('../docs/releases/v69/js/dashboardCharts.js');
+const chart=await import('../docs/releases/'+srcCacheId+'/js/dashboardCharts.js');
 const base={initialSubmitted:true,initialOutcome:'wrong',firstAttemptCorrect:false,gaveUp:false,resolved:true,corrected:true,firstAnswer:['a'],finalAnswer:['b'],manualCheck:false};
 const rows=[{...base,attemptCount:2},{...base,attemptCount:3},{...base,attemptCount:17},{...base,attemptCount:2,gaveUp:true},{...base,attemptCount:2,manualDecision:{correct:true}},{...base,attemptCount:1,resolved:false,corrected:false},{...base,attemptCount:2,learningLoop:{version:1,validCorrections:1,correctionAttempts:[{number:1,correct:true}]}},{...base,attemptCount:0},{...base,attemptCount:2,firstAnswer:[]}];
 assert.deepEqual(chart.historicalCorrectionSubmissions(rows),{once:1,twice:1,threePlus:1,unknown:4,unresolved:1,total:8});

@@ -116,6 +116,25 @@ function initDailyRollover(){
   rolloverTimer=setInterval(check,30000);
 }
 
+// Display-only month groups for the student learning records; task data and dates are unchanged.
+export function groupStudentHistory(batches,currentDate){
+  const months=new Map();
+  for(const batch of [...batches].sort((a,b)=>b.date.localeCompare(a.date))){
+    const month=batch.date.slice(0,7);
+    if(!months.has(month))months.set(month,[]);
+    months.get(month).push(batch);
+  }
+  const groups=[...months].map(([month,items])=>({month,batches:items}));
+  const currentMonth=String(currentDate).slice(0,7);
+  const opened=months.has(currentMonth)?currentMonth:groups[0]?.month;
+  return groups.map(group=>({...group,open:group.month===opened}));
+}
+function studentHistoryMarkup(batches,currentDate){
+  const groups=groupStudentHistory(batches,currentDate);
+  if(!groups.length)return '<div class="batch-grid"></div>';
+  const card=b=>`<article class="answer-key"><b>${b.isOverdue?'补做':'当天'} · ${b.date}</b><p class="small">${b.needsSubmission?`待做 ${b.remaining} 题 · 已暂存 ${b.total-b.remaining} 题 · 待提交`:b.corrections?`已提交 · 待订正/确认 ${b.corrections} 题`:'已提交'} · 共 ${b.total} 题</p><button class="secondary" data-batch="${b.date}">${b.needsSubmission?'继续本组':'查看结果/订正'}</button></article>`;
+  return groups.map(group=>`<details class="history-month" data-student-history-month="${esc(group.month)}" ${group.open?'open':''}><summary><b>${esc(group.month)}</b><span>${group.batches.length} 组任务</span></summary><div class="history-days"><div class="batch-grid">${group.batches.map(card).join('')}</div></div></details>`).join('');
+}
 async function home(){
   try{workload=await getDailyWorkload()}catch(error){
     if(isScopeError(error)){showStartupError(error);return}
@@ -140,7 +159,7 @@ async function home(){
   <div class="home-grid"><div class="metric">连续打卡<b>${checkinStreak(checkins)} 天</b></div><div class="metric">历史补做<b>${workload.carryRemaining} 题</b></div><div class="metric">待提交<b>${pending.length} 组</b></div><div class="metric">已暂存待提交<b>${saved} 题</b></div></div>
   ${weekMarkup(workload.date,checkins)}
   <div class="actions"><button class="secondary" id="settings">学习范围设置</button><button class="secondary" id="parent">家长统计</button></div>
-  ${alerts}<section class="card" id="learning-records"><h2>学习记录</h2><p class="subtle small">每组统一判分。待提交任务全部提交后，按实际日期打卡。</p><div class="batch-grid">${workload.batches.map(b=>`<article class="answer-key"><b>${b.isOverdue?'补做':'当天'} · ${b.date}</b><p class="small">${b.needsSubmission?`待做 ${b.remaining} 题 · 已暂存 ${b.total-b.remaining} 题 · 待提交`:b.corrections?`已提交 · 待订正/确认 ${b.corrections} 题`:'已提交'} · 共 ${b.total} 题</p><button class="secondary" data-batch="${b.date}">${b.needsSubmission?'继续本组':'查看结果/订正'}</button></article>`).join('')}</div>
+  ${alerts}<section class="card" id="learning-records"><h2>学习记录</h2><p class="subtle small">每组统一判分。待提交任务全部提交后，按实际日期打卡。</p>${studentHistoryMarkup(workload.batches,workload.date)}
   ${older.length?`<details class="student-history"><summary>更早的任务（${older.length} 组）</summary>${older.map(([item,s])=>`<p>${esc(item.date)} · ${s.total} 题 · ${s.processing} <button class="secondary" data-past="${esc(item.date)}">查看逐题结果</button></p>`).join('')}</details>`:''}</section>`);
   app.querySelectorAll('[data-past]').forEach(button=>button.onclick=()=>once(async()=>{
     const entry=older.find(([item])=>item.date===button.dataset.past);
