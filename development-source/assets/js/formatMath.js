@@ -74,12 +74,12 @@ class MathParser {
       if (token.value === '*') {
         this.consume();
         html += ' × ' + this.unary(stops);
-      } else if (token.value === '/') {
+      } else if (token.value === '/' || token.value === '÷') {
         this.consume();
+        // ÷ binds exactly the next factor (a÷b·c renders as a-over-b times c),
+        // preserving textbook operator precedence; an explicit parenthesized
+        // denominator such as ÷(-1/2*x) is captured by the factor itself.
         html = fraction(html, this.unary(stops));
-      } else if (token.value === '÷') {
-        this.consume();
-        html = fraction(html, this.divisionDenominator(stops));
       } else if (this.startsFactor()) {
         html += this.unary(stops);
       } else break;
@@ -87,20 +87,6 @@ class MathParser {
     return html;
   }
 
-  divisionDenominator(stops) {
-    let html = this.unary(stops);
-    while (this.peek()) {
-      const token = this.peek();
-      if (stops.has(token.value) || ['+', '-', '=', '/', '÷'].includes(token.value)) break;
-      if (token.value === '*') {
-        this.consume();
-        html += ' × ' + this.unary(stops);
-      } else if (this.startsFactor()) {
-        html += this.unary(stops);
-      } else break;
-    }
-    return html;
-  }
 
   unary(stops) {
     const token = this.peek();
