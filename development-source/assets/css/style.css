@@ -205,3 +205,14 @@ svg [data-chart-detail] {cursor:pointer}
 .correction-segment {display:block;background:var(--series);border-inline-end:2px solid var(--card)}
 .correction-segment.series-1 {background:repeating-linear-gradient(135deg,var(--s1),var(--s1) 6px,var(--card) 6px,var(--card) 8px)}
 .correction-segment.series-2 {background:repeating-linear-gradient(90deg,var(--s2),var(--s2) 3px,var(--card) 3px,var(--card) 5px)}
+
+/* Parent learning records: independent native disclosures. */
+.history-records { margin-bottom: 1rem; }
+.history-month { border-top: 1px solid var(--line); padding: .7rem 0; }
+.history-month > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: baseline; }
+.history-month > summary::before { content: "\25B6"; font-size: .7rem; }
+.history-month[open] > summary::before { content: "\25BC"; }
+.history-month > summary span { font-size: .875rem; color: var(--muted); }
+.history-days { padding: .4rem .75rem; }
+.history-day { padding: .4rem 0; }
+.history-day > summary { cursor: pointer; }

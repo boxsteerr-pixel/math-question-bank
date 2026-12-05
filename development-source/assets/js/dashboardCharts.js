@@ -215,6 +215,28 @@ function heatmap(checkins, today) {
   return `<p class="subtle small">截至 ${today} 的最近 84 天 · ✓ 表示有实际打卡记录</p><div class="chart-scroll heat-scroll" tabindex="0" aria-label="实际打卡日历"><div class="heatmap">${cells}</div></div>`;
 }
 
+// Display-only month groups use the same submitted-day outcomes as the existing charts.
+export function historyMonths(days, checkins, today) {
+  const dates = new Map(days.map(day => [day.date, day]));
+  const checked = new Set(checkins.map(row => row.date).filter(date => datePattern.test(date)));
+  for (const date of checked) if (!dates.has(date)) dates.set(date, {date, groups:0, ...countOutcomes()});
+  const months = new Map();
+  for (const row of [...dates.values()].sort((a,b) => b.date.localeCompare(a.date))) {
+    const month = row.date.slice(0,7);
+    if (!months.has(month)) months.set(month, {month, days:[], checkins:0, total:0, correct:0, judged:0, unknown:0});
+    const group = months.get(month); group.days.push(row); group.checkins += checked.has(row.date) ? 1 : 0;
+    group.total += outcomeTotal(row); group.correct += row.correct; group.judged += row.correct + row.wrong; group.unknown += row.unavailable;
+  }
+  const result = [...months.values()];
+  const current = today.slice(0,7), opened = months.has(current) ? current : result[0]?.month;
+  return result.map(group => ({...group, open:group.month === opened}));
+}
+function historyMonthList(days, checkins, today) {
+  const months = historyMonths(days, checkins, today);
+  if (!months.length) return '<p class="subtle">暂无学习记录。</p>';
+  return `<p class="subtle small">按实际提交日和打卡日分组；题数为已提交任务题量，首次正确率仅统计首次明确判对或判错的题，历史未知单列。</p>${months.map(m => `<details class="history-month" data-history-month="${esc(m.month)}" ${m.open?'open':''}><summary><b>${esc(m.month)}</b><span>打卡 ${m.checkins} 天 · 已提交 ${m.total} 题 · 首次已判分正确率 ${percent(m.correct,m.judged)}${m.unknown?` · 历史未知 ${m.unknown} 题`:''}</span></summary><div class="history-days">${m.days.map(d => `<details class="history-day" data-history-date="${esc(d.date)}"><summary>${esc(d.date)} · ${d.groups} 组 · ${outcomeTotal(d)} 题${checkins.some(c=>c.date===d.date)?' · 已打卡':''}</summary><p>${keys.map(key=>outcomeLabels[key]+' '+d[key]).join(' · ')}</p><p>全组首次正确比例 ${groupRate(d)} · 首次已判分正确率 ${percent(d.correct,d.correct+d.wrong)}</p></details>`).join('')}</div></details>`).join('')}`;
+}
+
 const progressBars = (rows, label) => rows.map(([name,count,total,note])=>`<div class="chart-bar-row">
   <button type="button" ${detailAttr(`${name} · ${label} ${count}/${total} · ${percent(count,total)}${note?' · '+note:''}`)}><span>${esc(name)}</span><b>${count}/${total} · ${percent(count,total)}</b></button>
   ${total?`<div class="chart-bar" aria-hidden="true"><i style="width:${100*count/total}%"></i></div>`:''}${note?`<p class="subtle small">${esc(note)}</p>`:''}</div>`).join('');
@@ -228,7 +250,7 @@ export function renderAnalytics(panels,{tasks,answers,checkins,coverage,stats,la
       <label class="period">统计范围 <select data-period>${[[7,'最近 7 天'],[14,'最近 14 天'],[30,'最近 30 天'],[0,'全部记录']].map(([n,label])=>`<option value="${n}">${label}</option>`).join('')}</select></label><div data-date-chart>${dateChart(data.days.filter(d=>d.date>=dateOffset(today,-6)&&d.date<=today),trend)}</div>${undated}`,{wide:!trend});
   }
   panels.overview.innerHTML=`<div class="home-grid">${metric('全组首次正确比例',groupRate(data.total),`${correct}/${total} 题`)}${metric('已判分题正确率',percent(correct,judged),`${correct}/${judged} 题`)}${metric('累计正式作答',coverage.attempts+' 次','题库内正式作答题次')}</div><div class="analytics">${panel('首次作答分布',donut(keys.map(key=>[outcomeLabels[key],data.total[key]]),'已提交题次'))}${datePanel('全组首次正确比例趋势',true)}</div><p class="subtle small">全组比例以实际题量为分母，首答状态未知时显示历史数据不可用。已判分题正确率仅包含首次判定正确与错误的题，未知状态不计入分母。</p>`;
-  panels.history.innerHTML=`<div class="analytics">${datePanel('每日训练结果',false)}${panel('学习日历 · 最近 12 周',heatmap(checkins,today),{wide:true,fold:true})}</div>`;
+  panels.history.innerHTML=`<section class="card history-records"><h2>学习记录</h2>${historyMonthList(data.days,checkins,today)}</section><div class="analytics">${datePanel('每日训练结果',false)}${panel('学习日历 · 最近 12 周',heatmap(checkins,today),{wide:true,fold:true})}</div>`;
   const rows=new Map(coverage.rows.map(row=>[row.knowledgePoint,row]));
   const points=chapters.flatMap(([,ids])=>ids).map(id=>{
     const s=summarizeKnowledge(stats.get(id)||{knowledgePoint:id});
