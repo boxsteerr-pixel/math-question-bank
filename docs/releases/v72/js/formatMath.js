@@ -74,12 +74,16 @@ class MathParser {
       if (token.value === '*') {
         this.consume();
         html += ' × ' + this.unary(stops);
-      } else if (token.value === '/' || token.value === '÷') {
+      } else if (token.value === '/') {
         this.consume();
-        // ÷ binds exactly the next factor (a÷b·c renders as a-over-b times c),
-        // preserving textbook operator precedence; an explicit parenthesized
-        // denominator such as ÷(-1/2*x) is captured by the factor itself.
+        // '/' expresses a fraction: render as a standard stacked fraction with the
+        // confirmed numerator/denominator ranges (binds exactly the next factor).
         html = fraction(html, this.unary(stops));
+      } else if (token.value === '÷') {
+        this.consume();
+        // Notation fidelity: the source used the ÷ operator, so the display keeps ÷
+        // inline (a÷b·c stays a ÷ b·c); it must NOT be converted to a stacked fraction.
+        html += ' ÷ ' + this.unary(stops);
       } else if (this.startsFactor()) {
         html += this.unary(stops);
       } else break;

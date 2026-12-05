@@ -10,11 +10,11 @@ if (!beforeModuleArg || !outputPath) {
   process.exit(2);
 }
 const before = await import(pathToFileURL(path.resolve(beforeModuleArg)).href);
-const after = await import(pathToFileURL(path.join(repo, 'docs/releases/v71/js/formatMath.js')).href);
+const after = await import(pathToFileURL(path.join(repo, 'docs/releases/v72/js/formatMath.js')).href);
 const readJson = p => JSON.parse(fs.readFileSync(path.join(repo, p), 'utf8'));
-const questions = readJson('docs/releases/v71/data/questions.json');
-const explanations = readJson('docs/releases/v71/data/explanations.json').entries;
-const originals = readJson('docs/releases/v71/data/original-explanations.json').entries;
+const questions = readJson('docs/releases/v72/data/questions.json');
+const explanations = readJson('docs/releases/v72/data/explanations.json').entries;
+const originals = readJson('docs/releases/v72/data/original-explanations.json').entries;
 const flagged = new Set(['Q0015','Q0016','Q0021','Q0022','Q0028','Q0080','Q0200','Q0202','Q0205','Q0206','Q0209','Q0212','Q0215','Q0220','Q0221','Q0290','Q0310','Q0334','Q0338','Q0342','Q0346','Q0366','Q0389','Q0397','Q0398','Q0403','Q0406','Q0413','Q0415','Q0423','Q0566','Q0567','Q0568','Q0569','Q0570','Q0571','Q0572']);
 const explainedIds = new Set(['Q0415', 'Q0423']);
 

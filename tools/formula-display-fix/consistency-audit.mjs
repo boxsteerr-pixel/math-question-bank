@@ -6,17 +6,17 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const [outputDir] = process.argv.slice(2);
 if (!outputDir) { console.error('usage: node consistency-audit.mjs <output-dir>'); process.exit(2); }
-const {formatMath, questionText} = await import(pathToFileURL(path.join(repo, 'docs/releases/v71/js/formatMath.js')).href);
+const {formatMath, questionText} = await import(pathToFileURL(path.join(repo, 'docs/releases/v72/js/formatMath.js')).href);
 const read = p => fs.readFileSync(path.join(repo, p), 'utf8');
 const readJson = p => JSON.parse(read(p));
-const questions = readJson('docs/releases/v71/data/questions.json');
-const explanations = new Map(readJson('docs/releases/v71/data/explanations.json').entries.map(e => [e.questionId, e]));
-const originals = new Map(readJson('docs/releases/v71/data/original-explanations.json').entries.map(e => [e.questionId, e]));
+const questions = readJson('docs/releases/v72/data/questions.json');
+const explanations = new Map(readJson('docs/releases/v72/data/explanations.json').entries.map(e => [e.questionId, e]));
+const originals = new Map(readJson('docs/releases/v72/data/original-explanations.json').entries.map(e => [e.questionId, e]));
 const sources = {
-  'app.js': read('docs/releases/v71/js/app.js'),
-  'questionPreview.js': read('docs/releases/v71/js/questionPreview.js'),
-  'parentDashboard.js': read('docs/releases/v71/js/parentDashboard.js'),
-  'repeatedErrors.js': read('docs/releases/v71/js/repeatedErrors.js'),
+  'app.js': read('docs/releases/v72/js/app.js'),
+  'questionPreview.js': read('docs/releases/v72/js/questionPreview.js'),
+  'parentDashboard.js': read('docs/releases/v72/js/parentDashboard.js'),
+  'repeatedErrors.js': read('docs/releases/v72/js/repeatedErrors.js'),
 };
 const checks = [
   {context: '答题页题干', file: 'app.js', pattern: 'formatMath(questionText(q))'},
@@ -53,7 +53,7 @@ const blocks = ids.map(id => {
   </article>`;
 }).join('');
 fs.mkdirSync(outputDir, {recursive: true});
-const css = read('docs/releases/v71/css/style.css');
+const css = read('docs/releases/v72/css/style.css');
 fs.writeFileSync(path.join(outputDir, 'consistency-contexts.html'), `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>显示一致性上下文</title><style>${css}body{background:#f6f4ef}.wrap{max-width:1200px;margin:auto;padding:24px}h2{font-size:20px}h3{font-size:13px;color:#5c6764}.question{font-size:22px}</style></head><body><main class="wrap"><h1>显示一致性：六道关键题的八类上下文</h1>${blocks}</main></body></html>`);
 const report = {generatedAt: new Date().toISOString(), checks, pass: checks.every(c => c.pass)};
 fs.writeFileSync(path.join(outputDir, 'consistency-audit.json'), JSON.stringify(report, null, 2));

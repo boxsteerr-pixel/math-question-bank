@@ -13,9 +13,9 @@ if (!formatPath || !outputPath) {
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const {formatMath, questionText} = await import(pathToFileURL(path.resolve(formatPath)).href);
 const readJson = p => JSON.parse(fs.readFileSync(path.join(repo, p), 'utf8'));
-const questions = readJson('docs/releases/v71/data/questions.json');
-const explanations = readJson('docs/releases/v71/data/explanations.json').entries;
-const originals = readJson('docs/releases/v71/data/original-explanations.json').entries;
+const questions = readJson('docs/releases/v72/data/questions.json');
+const explanations = readJson('docs/releases/v72/data/explanations.json').entries;
+const originals = readJson('docs/releases/v72/data/original-explanations.json').entries;
 
 const stripTags = html => html
   .replace(/<small class="math-fallback-label">[\s\S]*?<\/small>/g, '')

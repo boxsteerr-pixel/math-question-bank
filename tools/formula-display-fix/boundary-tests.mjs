@@ -6,7 +6,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const outputPath = process.argv[2] || path.join(repo, 'reports/formula-display-fix/boundary-tests.json');
-const {formatMath} = await import(pathToFileURL(path.join(repo, 'docs/releases/v71/js/formatMath.js')).href);
+const {formatMath} = await import(pathToFileURL(path.join(repo, 'docs/releases/v72/js/formatMath.js')).href);
 
 const visible = html => html
   .replace(/<small class="math-fallback-label">[\s\S]*?<\/small>/g, '')
@@ -17,7 +17,7 @@ const visible = html => html
 const validCases = [
   {name: 'negative-fraction', source: '-1/2*x', expect: {fractions: 1}},
   {name: 'mixed-number', source: '-[+(-3 2/3)]', expect: {mixed: 1, fractions: 1}},
-  {name: 'compound-fraction', source: '[(x+2y)^2-(x+y)(3x-y)-5y^2]÷(-1/2*x)', expect: {fractions: 2, exponents: 2}},
+  {name: 'compound-fraction', source: '[(x+2y)^2-(x+y)(3x-y)-5y^2]÷(-1/2*x)', expect: {fractions: 1, exponents: 2, division: 1}},
   {name: 'square-brackets', source: '[a/b]', expect: {fractions: 1}},
   {name: 'curly-brackets', source: '{a/b}', expect: {fractions: 1}},
   {name: 'absolute-value', source: '(|x|-1)/((x-2)(x+1))', expect: {fractions: 1}},
@@ -26,7 +26,7 @@ const validCases = [
   {name: 'exponent-negative', source: 'x^-2', expect: {exponents: 1}},
   {name: 'pi-denominator', source: '(y-5)/π', expect: {fractions: 1}},
   {name: 'blank-box', source: '1/(x+1)=□/(2*(x+1))', expect: {fractions: 2}},
-  {name: 'division-product', source: '(-a^2*b)^3÷ab', expect: {fractions: 1, exponents: 2}},
+  {name: 'division-product', source: '(-a^2*b)^3÷ab', expect: {fractions: 0, exponents: 2, division: 1}},
   {name: 'explicit-multiplication', source: '(-5/13)^2025*(-2又3/5)^2024', expect: {fractions: 2, mixed: 1, exponents: 2}},
 ];
 
@@ -39,6 +39,7 @@ for (const item of validCases) {
     noStar: !text.includes('*'),
     noCaret: !text.includes('^'),
     fractions: (html.match(/class="math-fraction"/g) || []).length === (item.expect.fractions || 0),
+    division: (text.match(/÷/g) || []).length === (item.expect.division || 0),
     mixed: (html.match(/class="math-mixed"/g) || []).length === (item.expect.mixed || 0),
     exponents: (html.match(/class="math-exponent"/g) || []).length === (item.expect.exponents || 0),
   };
